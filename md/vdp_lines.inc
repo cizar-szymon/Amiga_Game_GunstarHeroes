@@ -667,9 +667,99 @@ static inline __attribute__((always_inline)) void laf_impl(uint8_t *d, int y, in
         x += n; sxa = (sxa + n) & mxa; pb = (pb + n) & mxb;
     }
 }
+/* Gunstar (11.12.2026, faza 4: line_all_fused 15–31 % próbek na etapach): wariant 3. Rodzaj komórki A jednym bajtem
+   (s_ac_cls) zamiast trzech tablic (gcc robił z ent >> 15 rozkaz bfextu), pierwsza niepełna komórka A osobno, potem
+   pętla po całych komórkach na wskaźnikach do miejsca zawinięcia planu A albo B – bez liczenia n, masek i warunków
+   zawinięcia w każdej komórce. Wynik bit w bit jak laf_impl. md_render_laf3 = 0 (NOLAF3 / US_NOLAF3): wariant 2. */
+int md_render_laf3 = 1;
+uint32_t md_stat_laf3_cls[5];
+static inline __attribute__((always_inline)) void laf3_px(uint8_t *dd, const uint8_t *sa, const uint8_t *srcb,
+                                                          const uint8_t *srch, int pb, int mxb, int n, int cls,
+                                                          const int bhl, const int bgv)
+{
+    int a_ne = cls != 0, a_hi = cls >= 3;
+    for (int i = 0; i < n; i++) {
+        int q = (pb + i) & mxb;
+        uint8_t v = srcb[q], a = a_ne ? sa[i] : 0;
+        if (a && !a_hi) v = a;
+        if (bhl && srch[q]) v = (uint8_t)(srch[q] | 0x80);
+        if (a && a_hi) v = (uint8_t)(a | 0x80);
+        if (bgv && v == 0x7F) v = (uint8_t)s_bgv_pen4;   /* BGVAR_PEN */
+        dd[i] = v;
+    }
+}
+static inline __attribute__((always_inline)) void laf3_impl(uint8_t *d, int y, int hsa, int vsa, int hsb, int vsb,
+                                                           const int bhl, const int bgv)
+{
+    const int wca = s_ac_wc, pwa = wca * 8, mxa = pwa - 1, mya = s_ac_hc * 8 - 1;
+    const int pwb = s_bc_wc * 8, mxb = pwb - 1, myb = s_bc_hc * 8 - 1;
+    const int sya = (y + vsa) & mya;
+    const uint8_t *const srca = s_ac + sya * pwa;
+    const int syb = (y + vsb) & myb;
+    const uint8_t *const srcb = s_bc + syb * pwb;
+    const uint8_t *const srch = s_bh + syb * pwb;
+    const uint8_t *const clsr = s_ac_cls + (sya >> 3) * wca;
+    int sxa = (-hsa) & mxa, pb = (-hsb) & mxb;
+    int x = 0;
+    md_stat_allfused_lines++;
+    while (x < W) {
+        int left = W - x;
+        int ca = (pwa - sxa) >> 3, cb = (pwb - pb) >> 3, cw = left >> 3;
+        int cnt = ca < cb ? ca : cb;
+        if (cw < cnt) cnt = cw;
+        if ((sxa & 7) || cnt == 0) {                  /* niepełna komórka A, zawinięcie B albo koniec linii */
+            int n = 8 - (sxa & 7);
+            if (n > left) n = left;
+            laf3_px(d + x, srca + sxa, srcb, srch, pb, mxb, n, clsr[sxa >> 3], bhl, bgv);
+            x += n; sxa = (sxa + n) & mxa; pb = (pb + n) & mxb;
+            continue;
+        }
+        const uint8_t *sa = srca + sxa, *sb = srcb + pb, *sh = srch + pb, *cp = clsr + (sxa >> 3);
+        uint8_t *dd = d + x;
+        x += cnt * 8; sxa = (sxa + cnt * 8) & mxa; pb = (pb + cnt * 8) & mxb;
+        do {
+            int cls = *cp++;
+            uint32_t b0, b1;
+            if (cls == 3) {
+                put32(dd, get32(sa) | 0x80808080UL); put32(dd + 4, get32(sa + 4) | 0x80808080UL);
+            } else {
+                if (cls == 1) { b0 = get32(sa); b1 = get32(sa + 4); }
+                else {
+                    b0 = get32(sb); b1 = get32(sb + 4);
+                    if (cls == 2) {
+                        uint32_t v0 = get32(sa), v1 = get32(sa + 4);
+                        if (v0) b0 = (b0 & ~laf_m(v0)) | v0;
+                        if (v1) b1 = (b1 & ~laf_m(v1)) | v1;
+                    }
+                }
+                if (bhl) {
+                    uint32_t h0 = get32(sh), h1 = get32(sh + 4);
+                    if (h0) { uint32_t m = laf_m(h0); b0 = (b0 & ~m) | h0 | (m & 0x80808080UL); }
+                    if (h1) { uint32_t m = laf_m(h1); b1 = (b1 & ~m) | h1 | (m & 0x80808080UL); }
+                }
+                if (cls == 4) {
+                    uint32_t v0 = get32(sa), v1 = get32(sa + 4);
+                    if (v0) { uint32_t m = laf_m(v0); b0 = (b0 & ~m) | v0 | (m & 0x80808080UL); }
+                    if (v1) { uint32_t m = laf_m(v1); b1 = (b1 & ~m) | v1 | (m & 0x80808080UL); }
+                }
+                if (bgv) { b0 = bgv_fix(b0); b1 = bgv_fix(b1); }
+                put32(dd, b0); put32(dd + 4, b1);
+            }
+#ifndef MD_NATIVE
+            md_stat_laf3_cls[cls]++;
+#endif
+            sa += 8; sb += 8; sh += 8; dd += 8;
+        } while (--cnt);
+    }
+}
 static void line_all_fused_old(uint8_t *d, int y, int hsa, int vsa, int hsb, int vsb, int bhl);
 static void line_all_fused(uint8_t *d, int y, int hsa, int vsa, int hsb, int vsb, int bhl)
 {
+    if (md_render_laf3 && md_render_laf2) {
+        if (bhl) { if (s_bgv_on) laf3_impl(d, y, hsa, vsa, hsb, vsb, 1, 1); else laf3_impl(d, y, hsa, vsa, hsb, vsb, 1, 0); }
+        else     { if (s_bgv_on) laf3_impl(d, y, hsa, vsa, hsb, vsb, 0, 1); else laf3_impl(d, y, hsa, vsa, hsb, vsb, 0, 0); }
+        return;
+    }
     if (!md_render_laf2) { line_all_fused_old(d, y, hsa, vsa, hsb, vsb, bhl); return; }
     if (bhl) { if (s_bgv_on) laf_impl(d, y, hsa, vsa, hsb, vsb, 1, 1); else laf_impl(d, y, hsa, vsa, hsb, vsb, 1, 0); }
     else     { if (s_bgv_on) laf_impl(d, y, hsa, vsa, hsb, vsb, 0, 1); else laf_impl(d, y, hsa, vsa, hsb, vsb, 0, 0); }

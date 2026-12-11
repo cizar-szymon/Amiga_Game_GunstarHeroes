@@ -3361,6 +3361,7 @@ int main(int argc, char **argv)
         if (strcmp(argv[i], "AUTOSTART") == 0)   g_autostart = 1;
         if (strcmp(argv[i], "GODMODE") == 0)     g_godmode = 1;
         if (strcmp(argv[i], "NOLAF2") == 0)      { extern int md_render_laf2; md_render_laf2 = 0; }
+        if (strcmp(argv[i], "NOLAF3") == 0)      { extern int md_render_laf3; md_render_laf3 = 0; }
         if (strcmp(argv[i], "NOCAPFAST") == 0)   { extern int md_line_capture_fast; md_line_capture_fast = 0; }
         if (strncmp(argv[i], "PCFROM=", 7) == 0) g_pc_from = (ULONG)atol(argv[i] + 7);
         if (strncmp(argv[i], "STAGE=", 6) == 0)  { g_stage = atoi(argv[i] + 6); if (g_stage < 1 || g_stage > 4) g_stage = 0; }

@@ -1128,6 +1128,9 @@ uint32_t        md_stat_bc_copied;            /* pikseli planu B skopiowanych (s
 int             md_render_bcover = 1;          /* 0 = kopia całego planu B (porównanie) */
 static uint8_t  s_ac_empty[BC_MAXCELLS], s_ac_full[BC_MAXCELLS];
 static uint16_t s_ac_ent[BC_MAXCELLS];
+/* Rodzaj komórki planu A jednym bajtem (Gunstar 11.12.2026, line_all_fused): 0 pusta, 1 niska pełna, 2 niska
+   z przezroczystymi pikselami, 3 wysoka pełna, 4 wysoka z przezroczystymi. Ustawiany w ac_render_cell. */
+static uint8_t  s_ac_cls[BC_MAXCELLS];
 static int      s_ac_wc, s_ac_hc;
 
 static int s_spans_krow = -1, s_spans_n = 0;
@@ -1257,6 +1260,7 @@ static void ac_render_cell(int cx, int cy, uint16_t ent, int k)
     if (tile_empty(tile)) {
         for (int l = 0; l < 8; l++, dst += pw) { put32(dst, 0); put32(dst + 4, 0); }
         s_ac_empty[k] = 1;
+        s_ac_cls[k] = 0;
         return;
     }
     s_ac_empty[k] = 0;
@@ -1279,6 +1283,7 @@ static void ac_render_cell(int cx, int cy, uint16_t ent, int k)
             if (!(v & 0xF0) || !(v & 0x0F)) full = 0;
         }
         s_ac_full[k] = (uint8_t)full;
+        s_ac_cls[k] = (uint8_t)((ent & 0x8000) ? (full ? 3 : 4) : (full ? 1 : 2));
     }
 }
 

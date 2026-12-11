@@ -353,6 +353,32 @@ robi je przy każdym buildzie; program musi być z tego samego buildu co log).
   przerysowań komórek): etap 2 średnio 1 z 224, etap 1 – 2, etap 4 – 20, więc zachowywanie linii (zamiast całej klatki)
   nic nie da. Amiga 2 w jeździe (okna 250 tyknięć od 9.): wolne CPU 5–10 %, każda klatka rysowana, logika 99–100 %;
   na klatkę plan B ok. 7,8 ms, sprite'y 3,3 ms, kopia na kartę 1,6 ms.
+- **`line_all_fused` – wariant 3 (11.12.2026, prośba użytkownika):** rodzaj komórki planu A jednym bajtem `s_ac_cls`
+  (0 pusta, 1 niska pełna, 2 niska z przezroczystymi, 3 wysoka pełna, 4 wysoka z przezroczystymi; ustawiany
+  w `ac_render_cell`) zamiast trzech tablic (gcc robił z `ent >> 15` rozkaz `bfextu`); pierwsza niepełna komórka A,
+  zawinięcie B i koniec linii osobno, reszta w pętli po całych komórkach na wskaźnikach. Opcja `NOLAF3` / `US_NOLAF3`
+  = wariant 2. PC (`US_NTSC=1 US_CHECK_LINES=1`, etapy 1–4 po 9000 klatek i intro 12 000, z `US_HIBIT` i bez):
+  0 różnych pikseli. Komórki na etapach (PC): puste 55–60 %, A niska pełna 25–30 %, A niska z maską 1–10 %, wysokie
+  do 20 % (etap 2). **Amiga 2, ten sam program, `STAGE=N GODMODE`, `PCFROM=3000 AUTOQUIT=6600`, z dźwiękiem:**
+
+  | Etap | render / klatkę (nowy / `NOLAF3`) | plan B | wolne CPU (okna od 3000. tyknięcia) | `line_all_fused` w próbkach |
+  |---|---|---|---|---|
+  | 1 | **7,19** / 7,84 ms | 4,01 / 4,79 ms | 26,4 / 23,1 % | 15,0 / 19,1 % |
+  | 2 | **9,35** / 10,33 ms | 5,85 / 6,76 ms | 7,3 / 6,9 % | 26,9 / 30,3 % |
+  | 4 | **8,25** / 9,53 ms | 5,05 / 6,28 ms | 13,6 / 9,4 % | 22,7 / 30,8 % |
+
+  Logika 99–100 % tyknięć w obu. `Avail FLUSH` po przebiegach bez zmian (różnica przed pierwszym to pliki gry
+  w `RAM:` – `ghsnap.bin`, mapa bibliotek). Uwaga: testy PC tej gry wymagają `US_NTSC=1` (bez tego ROM USA
+  stoi na ekranie regionu).
+- **`line_all_fused` w asemblerze 68060 – próba odrzucona (11.12.2026, decyzja użytkownika: zostaje C):** pętla po
+  komórkach w `laf_asm.s` (commit `9bb1203`, cofnięty). Amiga 2, `LAFCHECK`: 63 mln komórek etapów 1, 2, 4 – 0 różnic.
+  Render asm / C: etap 1 6,87 / 7,04 ms, etap 2 9,11 / 9,85 ms, etap 4 8,25 / 8,55 ms – zysk na granicy rozrzutu
+  przebiegów (ta sama droga C w dwóch pomiarach: 8,25 i 8,55 ms). Koszt pętli jest w pamięci (niewyrównane odczyty
+  planów, zapisy do bufora write-through), nie w liczeniu.
+- **Wydanie 0.02 (11.12.2026, prośba użytkownika):** szybsze rysowanie etapów (`line_all_fused` wariant 3, w C).
+  `make_release.sh`: `GunstarHeroes-0.02.zip` (214 695 B, 0 plików z bajtami ROM-u z 20), pełna paczka
+  `private/GunstarHeroes-0.02-full.zip` (183,5 MB); paczki 0.01 w `private/old/`. Testy podstawowe pominięte na słowo
+  użytkownika („nie teraz”); sprawdzenie paczki na Amidze 2 niemożliwe (PC bez dostępu do sieci Amigi, WinError 10013).
 - **Okno startowe `GunstarHeroes` (11.12.2026)** – przerobione z kopii BattleTech: akcje Gunstar (strzał, skok, zmiana
   broni, Start, pauza), ROM `rom/gunstar.md` 1 MB, `GunstarHeroes.prefs`, `ENV:GunstarHeroesAutoPlay`, wersja **0.01**.
   Nowe pole **„Napisy w grze” (English / Polski)** – domyślnie według języka systemu, zapis `LANG=` w prefs, do gry
@@ -378,6 +404,15 @@ robi je przy każdym buildzie; program musi być z tego samego buildu co log).
   rejestry d0–d7, a0–a6 i 64 KB RAM-u gry na wejściu i wyjściu) stara wersja (kod w asemblerze) = nowa (kopia z ROM-u),
   różnią się tylko `$FF212C–D` (adres `jsr gh_rast_pair` w kopii kodu kostki) i a7 portu. Intro z dźwiękiem i `LANG=PL`
   bez błędów; `Avail FLUSH` przed / po (po usunięciu dziennika z `RAM:`): różnica 0. `Version`: oba programy 0.01.
+- **Wydanie 0.01 opublikowane (11.12.2026, prośba użytkownika):** `origin` = `cizar-szymon/Amiga_Game_GunstarHeroes`
+  (publiczne), `tools/push_public.sh` – jeden commit `be70e81` na `main` (286 plików, 0 z bajtami ROM-u, bez
+  narzędzi z `public_exclude.txt`). WARP HUB: `catalog/games/gunstarheroes.txt` + kafelek z `private/Kafelek.jpeg`
+  (repo WarpHub `9b759e1`); automat katalogu: `VERSION 0.01`, 19 plików. **Pełna paczka na RP4 (prośba użytkownika):**
+  `private/GunstarHeroes-0.01-full.zip` (183,5 MB, 136 wpisów: program + `rom/gunstar.md` + 112 nagrań `sounds/`),
+  `make_private.sh` (opis i kafelek skopiowane z katalogu do `WarpHub-private/games`), `push_private.sh`: na RP4
+  132 pliki, 231 519 129 B, SHA-256 ROM-u zgodny, serwer działa. Opis prywatny poprawiony (prośba użytkownika):
+  „Pełna paczka: ROM Mega Drive (wersja USA) i nagrania dźwięków gry są dołączone” (PL/EN/DE), `private_games.py
+  pull` → zmiana → `push`, potem `make_private.sh` i `push_private.sh`; publiczny opis bez zmian.
 - PC: skrypt wejść z pliku to `US_SCRIPT_FILE=plik` (trzeci argument to skrypt w tekście); Start ze skryptu pomijany
   w trakcie rozgrywki (`$FFF705` bit 6, jak `AUTOPAD` na Amidze; `US_SCRIPTSTART=1` – zawsze).
 - Błąd statystyki: „paleta+memset” w `[stats] render:` pokazuje sumę zamiast średniej na klatkę (200–850 ms).

@@ -5,6 +5,9 @@ Fehler mit F10 (oder Help) im Spiel melden: speichert Spielstand und Bild und
 oeffnet das Berichtsfenster. Die Versionsnummer angeben (Titel des
 Einstellungsfensters oder "Version GunstarHeroes" in der Shell).
 
+0.02 (11.12.2026)
+- Schnellere Darstellung der Level (weniger Zeit pro Bild, mehr freie CPU).
+
 0.01 (11.12.2026) - erste Testversion
 - Das Mega-Drive-Spiel laeuft nativ auf dem 68060 (Warp-Karte): Logos, Intro,
   Titel, Wahl von Figur, Waffe und Level, die Level des Spiels.

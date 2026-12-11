@@ -5,6 +5,9 @@ Bledy zglaszaj klawiszem F10 (albo Help) w grze: zapisuje stan gry i obraz
 i otwiera okno zgloszenia. Podaj numer wydania (tytul okna ustawien albo
 "Version GunstarHeroes" w Shellu).
 
+0.02 (11.12.2026)
+- Szybsze rysowanie etapow (mniej czasu na klatke, wiecej wolnego procesora).
+
 0.01 (11.12.2026) - pierwsza wersja testowa
 - Gra z Mega Drive dziala natywnie na 68060 (karta Warp): logo, intro,
   tytul, wybor postaci, broni i etapu, etapy gry.

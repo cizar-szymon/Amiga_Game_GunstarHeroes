@@ -5,6 +5,9 @@ Report bugs with F10 (or Help) in the game: it saves the game state and a
 picture and opens the report window. Give the release number (title of the
 settings window or "Version GunstarHeroes" in the Shell).
 
+0.02 (11.12.2026)
+- Faster drawing of the stages (less time per frame, more free CPU).
+
 0.01 (11.12.2026) - first test version
 - The Mega Drive game runs natively on the 68060 (Warp card): logos, intro,
   title, choice of character, weapon and stage, the game stages.

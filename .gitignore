@@ -16,3 +16,10 @@ port/amiga/build/
 *.exe
 *.dll
 __pycache__/
+
+# MAME (tools/mame_lua) – ustawienia, NVRAM, zrzuty
+/cfg/
+/nvram/
+/snap/
+# programy Amigi budowane lokalnie
+tools/amiga/taskpeek
