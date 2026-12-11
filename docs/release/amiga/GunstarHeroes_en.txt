@@ -1,0 +1,113 @@
+GUNSTAR HEROES for Amiga (with a Warp card)
+===========================================
+
+Gunstar Heroes (Treasure / Sega, 1993) from the Mega Drive on the Amiga.
+This port runs the original Mega Drive game code directly on the 68060 of
+the Warp card: the game CPU is not emulated, the Mega Drive hardware
+(graphics, sound, pads) is replaced by Amiga code. You need your own dump of
+the cartridge (see Install.txt).
+
+The port is made for the Amiga 500 / 1200 / 3000 / 4000 with a Warp card
+(Warp 560, 1240, 1260, 1260 Extreme, 7060) and a 68060. Tested on an A4000
+with a Warp 7060: 60 frames per second. This is a test version (beta).
+
+
+REQUIREMENTS
+------------
+- Amiga with a 68060 (Warp card), AmigaOS 3.2; at least 16 MB of free Fast
+  RAM (with sound about 32 MB) - with less the game says so in a window
+- RTG (Picasso96) - the Warp graphics, best a 60 Hz screen (HDMI)
+- mmu.library (MMULib, Thomas Richter, Aminet: util/libs/MMULib)
+- your own dump of the "Gunstar Heroes (USA)" cartridge, 1 MB
+- sound: recordings of the game sounds in the sounds drawer (see
+  Install.txt); without them the game is silent
+- for bug reports: a working TCP/IP stack (e.g. Roadshow)
+
+
+STARTING
+--------
+Double-click "GunstarHeroes". The settings window opens:
+
+- Sound: Paula (fastest) or AHI.
+- Game texts: English or Polski (Polish texts without Polish letters - the
+  game font does not have them). The default is the system language.
+- Controls: separately for player 1 and player 2. Each player has a device:
+  keyboard, joystick or CD32 pad (player 2 also "None"). Next to each action
+  (directions, shot, jump, change weapon, Start, pause) the window shows the
+  key or button, "Change" changes it, a lamp lights up while you press it.
+  Only one player can have the keyboard.
+- Play saves the settings and starts the game, the settings window closes.
+
+The game runs like an American Mega Drive (NTSC, 60 frames per second), in
+time with the screen refresh. The music of each piece loads when it is first
+used (up to about 0.7 s).
+
+The game texts name the Mega Drive pad buttons: A = change weapon,
+B = shot, C = jump (the game's default layout). Changing the layout in the
+game's option menu moves these functions in the port too.
+
+
+TWO PLAYERS
+-----------
+Player 2 joins at any moment of a stage: Start (joystick: button 1), then
+the character choice in their bar at the top of the screen.
+- Two joysticks: player 1 in the joystick port, player 2 in the mouse port.
+- Keyboard + joystick: the joystick player uses the joystick port; when
+  player 1 has the keyboard, the joystick of player 2 is in the mouse port.
+- A CD32 pad works like a joystick, in the same port.
+The settings window shows the port next to each player.
+
+
+KEYBOARD (default)
+------------------
+  cursor keys  move, aim
+  Z            shot
+  X            jump
+  A            change weapon
+  Return       Start (in a stage: game pause)
+  Space        outside a stage like Start
+  P            pause
+  Esc          question, a second Esc quits the game (another key returns)
+  F10, Help    bug report (below)
+
+
+JOYSTICK
+--------
+  button 1               shot
+  button 2               jump
+  buttons 1 and 2        change weapon (press both together)
+  outside a stage 1      Start (menu, choice of character, weapon, stage)
+  before joining 1       Start (a player joins during a stage)
+  key 1 / 2              Start of player 1 / player 2 in a stage (can be changed)
+  P                      pause
+
+CD32 pad: red = shot, blue = jump, green = change weapon, Play = Start,
+yellow = pause (can be changed in the settings window).
+
+
+BUG REPORTS (F10)
+-----------------
+F10 or Help stops the game and saves the drawer user/bugNNN in the game
+drawer: bugNNN.txt (version, your Amiga, settings, game state),
+bugNNN-screen.bmp (picture) and bugNNN.bin (console state). Then the
+WarpReport window opens on the Workbench: your e-mail (remembered for the
+next time) and a description of up to 1000 characters. "Send" sends the
+report with these files to the game server (TCP/IP needed), "Exit" closes
+the window without sending. After the window closes the game returns.
+Always give the version number (title of the settings window or
+"Version GunstarHeroes" in the Shell).
+
+
+OPTIONS FOR ADVANCED USERS
+--------------------------
+The game program (GunstarHeroesNative) takes options in the Shell, e.g.:
+  LANG=PL        Polish game texts
+  LOG=file       log of the program (diagnostics)
+
+
+RIGHTS
+------
+Gunstar Heroes (C) 1993 Sega; game by Treasure. Gunstar Heroes is a
+trademark of Sega. This port contains no game code or data - only a program
+that runs your cartridge dump. Polish texts and port code: GNU GPL 2
+(doc/COPYING).

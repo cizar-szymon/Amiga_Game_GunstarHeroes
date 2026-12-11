@@ -1,0 +1,22 @@
+Gunstar Heroes dla Amigi - historia wydan
+=========================================
+
+Bledy zglaszaj klawiszem F10 (albo Help) w grze: zapisuje stan gry i obraz
+i otwiera okno zgloszenia. Podaj numer wydania (tytul okna ustawien albo
+"Version GunstarHeroes" w Shellu).
+
+0.01 (11.12.2026) - pierwsza wersja testowa
+- Gra z Mega Drive dziala natywnie na 68060 (karta Warp): logo, intro,
+  tytul, wybor postaci, broni i etapu, etapy gry.
+- 60 klatek na sekunde w rytmie odswiezania ekranu (NTSC, jak konsola USA),
+  z efektami rastrowymi jak na konsoli.
+- Polskie napisy w grze (do wyboru w oknie ustawien).
+- Dwoch graczy naraz: gracz 2 dolacza w trakcie etapu; dwa joysticki (port
+  joysticka i port myszy) albo klawiatura + joystick; pad CD32.
+- Joystick: przycisk 1 strzal, 2 skok, oba naraz zmiana broni.
+- Okno ustawien z dzialaniami gry dla obu graczy i podgladem przyciskow.
+- Dzwiek z nagran dzwiekow gry przez Paule albo AHI, muzyka wczytywana przy
+  pierwszym uzyciu utworu.
+- Gra potrzebuje co najmniej 16 MB wolnej pamieci Fast (z dzwiekiem ok.
+  32 MB); gdy jest mniej, przed startem mowi o tym w okienku.
+- Esc z pytaniem; F10 / Help: zgloszenie bledu w oknie WarpReport na Workbenchu.

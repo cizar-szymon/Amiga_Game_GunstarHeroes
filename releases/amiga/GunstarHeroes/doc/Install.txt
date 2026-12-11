@@ -1,0 +1,24 @@
+Gunstar Heroes - instalacja / installation
+==========================================
+
+PL
+1. Rozpakuj szuflade GunstarHeroes (np. do Work:Games).
+2. Zainstaluj mmu.library (MMULib z Aminetu: util/libs/MMULib), jesli jej
+   nie masz w LIBS:.
+3. Skopiuj zrzut swojego kartridza "Gunstar Heroes (USA)"
+   (1 MB, SHA-1 7721e302555f16e3242ad4a47ed87a1de1882122) do szuflady rom
+   jako gunstar.md.
+4. Dzwiek: nagrania dzwiekow gry (index.txt i pliki *.snd) w szufladzie
+   sounds. Bez nich gra dziala bez dzwieku.
+5. Kliknij dwa razy ikone GunstarHeroes.
+
+EN
+1. Unpack the GunstarHeroes drawer (e.g. to Work:Games).
+2. Install mmu.library (MMULib from Aminet: util/libs/MMULib) if it is not
+   in LIBS: yet.
+3. Copy your dump of the "Gunstar Heroes (USA)" cartridge
+   (1 MB, SHA-1 7721e302555f16e3242ad4a47ed87a1de1882122) to the rom drawer
+   as gunstar.md.
+4. Sound: recordings of the game sounds (index.txt and *.snd files) in the
+   sounds drawer. Without them the game is silent.
+5. Double-click the GunstarHeroes icon.

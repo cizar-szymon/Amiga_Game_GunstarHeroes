@@ -1,0 +1,24 @@
+Gunstar Heroes for Amiga - release history
+==========================================
+
+Report bugs with F10 (or Help) in the game: it saves the game state and a
+picture and opens the report window. Give the release number (title of the
+settings window or "Version GunstarHeroes" in the Shell).
+
+0.01 (11.12.2026) - first test version
+- The Mega Drive game runs natively on the 68060 (Warp card): logos, intro,
+  title, choice of character, weapon and stage, the game stages.
+- 60 frames per second in time with the screen refresh (NTSC, like the US
+  console), with raster effects as on the console.
+- Polish game texts (chosen in the settings window).
+- Two players at once: player 2 joins during a stage; two joysticks
+  (joystick and mouse port) or keyboard + joystick; CD32 pad.
+- Joystick: button 1 shot, 2 jump, both together change weapon.
+- Settings window with the game actions for both players and a live view of
+  the buttons.
+- Sound from recordings of the game sounds through Paula or AHI, music loaded
+  when a piece is first used.
+- The game needs at least 16 MB of free Fast RAM (with sound about 32 MB);
+  with less it says so in a window before starting.
+- Esc with a question; F10 / Help: bug report in the WarpReport window on the
+  Workbench.

@@ -1,0 +1,24 @@
+Gunstar Heroes fuer Amiga - Versionsgeschichte
+==============================================
+
+Fehler mit F10 (oder Help) im Spiel melden: speichert Spielstand und Bild und
+oeffnet das Berichtsfenster. Die Versionsnummer angeben (Titel des
+Einstellungsfensters oder "Version GunstarHeroes" in der Shell).
+
+0.01 (11.12.2026) - erste Testversion
+- Das Mega-Drive-Spiel laeuft nativ auf dem 68060 (Warp-Karte): Logos, Intro,
+  Titel, Wahl von Figur, Waffe und Level, die Level des Spiels.
+- 60 Bilder pro Sekunde im Takt der Bildwiederholung (NTSC, wie die
+  US-Konsole), mit Rastereffekten wie auf der Konsole.
+- Polnische Spieltexte (im Einstellungsfenster waehlbar).
+- Zwei Spieler gleichzeitig: Spieler 2 steigt waehrend eines Levels ein; zwei
+  Joysticks (Joystick- und Mausport) oder Tastatur + Joystick; CD32-Pad.
+- Joystick: Knopf 1 Schuss, 2 Sprung, beide zusammen Waffenwechsel.
+- Einstellungsfenster mit den Aktionen des Spiels fuer beide Spieler und
+  Live-Anzeige der Tasten.
+- Ton aus Aufnahmen der Spielgeraeusche ueber Paula oder AHI, Musik wird beim
+  ersten Gebrauch eines Stuecks geladen.
+- Das Spiel braucht mindestens 16 MB freies Fast-RAM (mit Ton etwa 32 MB);
+  bei weniger meldet es das vor dem Start in einem Fenster.
+- Esc mit Rueckfrage; F10 / Help: Fehlerbericht im WarpReport-Fenster auf der
+  Workbench.
