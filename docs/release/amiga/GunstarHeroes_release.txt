@@ -5,6 +5,25 @@ Bledy zglaszaj klawiszem F10 (albo Help) w grze: zapisuje stan gry i obraz
 i otwiera okno zgloszenia. Podaj numer wydania (tytul okna ustawien albo
 "Version GunstarHeroes" w Shellu).
 
+0.05 (19.12.2026) - poprawki wydajnosci i usuniete bledy
+- Pelne tempo gry takze w najciezszych scenach (walka z Orange: pociski jeden
+  za drugim).
+- Migajace postacie (po trafieniu) migaja na ekranie jak na Mega Drive.
+- Pad CD32: Start i pauza reaguja na pewne nacisniecie, pojedyncze zaklocenia
+  odczytu pada nie wlaczaja pauzy.
+- Okno ustawien: przycisk "Pad CD32..." pokazuje obrazek pada z opisem
+  przyciskow (tez doc/GunstarHeroes_pad_pl.iff).
+
+0.04 (19.12.2026)
+- Etap z latajacym okretem, walka z Orange na przechylajacej sie maszynie:
+  tlo przewijane kolumnami rysowane szybka droga (pelne tempo gry).
+
+0.03 (18.12.2026)
+- Pad CD32: gra pilnuje trybu pada w porcie przez cala gre - wszystkie
+  przyciski pada dzialaja przy kazdym starcie z okna ustawien.
+- Klawiatura: do gry z klawiatury potrzebna jest klawiatura podlaczona przez
+  USB (do karty Warp); inaczej joystick albo pad CD32.
+
 0.02 (11.12.2026)
 - Szybsze rysowanie etapow (mniej czasu na klatke, wiecej wolnego procesora).
 

@@ -401,6 +401,52 @@ static int   g_frameskip = 1;                 /* FRAMESKIP=AUTO (domyślnie), FR
    skończyłby się później niż LATMAX µs po następnym tyknięciu, ta klatka obrazu jest pomijana. FSKIPLAT=µs (0 = wył.) */
 static volatile ULONG g_tick_ec = 0;            /* E-Clock (dolne 32 bity) ostatniego tyknięcia */
 static ULONG g_fskip_lat_us = 6000;
+static int   g_fskip_par = 1;                   /* FSKIPPAR=N: po N renderach tej samej parzystości klatka tej parzystości pominięta */
+static ULONG g_frames_par_forced = 0;
+static int   g_fskip_spr = 0;                   /* FSKIPSPR=0: bez pomijania klatek z ubytkiem sprite'ów */
+static int   g_spr_last_drawn = 0;
+static ULONG g_frames_spr_skipped = 0;
+static UWORD g_spr_ring[256];                   /* komórki sprite'ów ostatnich 256 migawek, bit 15 = narysowana */
+static ULONG g_spr_ring_pos = 0;
+
+/* Liczba komórek 8×8 sprite'ów na ekranie (lista SAT po łączach, najwyżej 80). */
+static int gh_sprite_cells(void)
+{
+    const UBYTE *vram = md.vdp.vram;
+    ULONG sat = ((ULONG)(md.vdp.regs[5] & 0x7F)) << 9;
+    int vis = (md.vdp.regs[1] & 0x08) ? 240 : 224, cells = 0, idx = 0;
+    for (int i = 0; i < 80; i++) {
+        ULONG e = (sat + (ULONG)idx * 8) & 0xFFFF;
+        int y = (int)((((UWORD)vram[e] << 8) | vram[e + 1]) & 0x3FF) - 128;
+        int s = vram[e + 2];
+        int x = (int)((((UWORD)vram[e + 6] << 8) | vram[e + 7]) & 0x1FF) - 128;
+        int w = ((s >> 2) & 3) + 1, h = (s & 3) + 1;
+        if (y + h * 8 > 0 && y < vis && x + w * 8 > 0 && x < 320) cells += w * h;
+        idx = vram[e + 3] & 0x7F;
+        if (idx == 0) break;
+    }
+    return cells;
+}
+
+static void nlog(const char *fmt, ...);
+static void gh_spr_ring_log(const char *head)
+{
+    nlog("%s\n", head);
+    for (int r = 0; r < 256; r += 32) {             /* bez sprintf (libnix: śmieci przy %d) */
+        char line[32 * 7 + 8]; int n = 0;
+        for (int i = r; i < r + 32; i++) {
+            UWORD v = g_spr_ring[(g_spr_ring_pos + i) & 255];
+            unsigned c = v & 0x7FFF;
+            char d[6]; int k = 0;
+            do { d[k++] = (char)('0' + c % 10); c /= 10; } while (c && k < 5);
+            line[n++] = ' ';
+            while (k) line[n++] = d[--k];
+            if (v & 0x8000) line[n++] = '*';
+        }
+        line[n] = 0;
+        nlog("  %s\n", line);
+    }
+}
 static ULONG g_render_ec_avg = 0;               /* średni czas renderu (E-Clock, ×1) */
 static ULONG g_frames_skipped_pred = 0, g_since_sum = 0, g_since_n = 0;
 static ULONG g_vb_at_wait_exit = 0;          /* g_vb_delivered przy wyjściu z czekania na klatkę */
@@ -438,6 +484,7 @@ static void game_reset(void)
     g_restart_skip = 0;
     us_game_jump((void (*)(void))GH_RESET_PC, g_game_stack_top);
 }
+
 
 /* --- Contra: pętla główna i VBlank (1.12.2026) ---------------------------------
  * Pętla główna gry ($3E6) tylko czeka na $FFA1B8 ≠ 0; cała gra jest w handlerze
@@ -737,12 +784,120 @@ void gh_snap_c(ULONG a6, ULONG light)
         g_in_idle = old;
     }
 }
+/* Zapis / wczytanie stanu do testów (19.12.2026, walka z Orange – dojście trwa długo). Stan bierze się w pętli
+   głównej gry ($434 → gh_hal_idle_c), gdy etap trwa: RAM gry, VDP, RAM Z80, wirtualny SR/USP i stos gry nad ramką
+   gh_hal_idle_c (rejestry gry z movem w trampolinie + ramki gry). Wczytanie w tym samym miejscu i na tej samej
+   głębokości stosu; stos gry ma przy każdym starcie inny adres, więc długie słowa wskazujące w stary stos są
+   przesuwane. STATESAVE=plik (F9 zapisuje), STATELOAD=plik. Dźwięk: muzyka zostaje ta, która grała. */
+static const char *g_state_save_path = NULL, *g_state_load_path = NULL;
+static volatile int g_state_save_req = 0;
+static UBYTE *g_state_buf = NULL;
+static ULONG  g_state_size = 0;
+static ULONG  g_idle_depth_min = 0xFFFFFFFFUL;   /* najpłytsza głębokość wejścia do gh_hal_idle_c = pętla główna */
+#define GH_STATE_MAGIC "GHSTATE1"
+struct gh_state_hdr { char magic[8]; ULONG depth, stack_len, old_top, sr_hi, usp, vdp_size; };
+
+static ULONG gh_state_reloc(UBYTE *p, ULONG len, ULONG lo, ULONG hi, LONG delta)
+{
+    ULONG n = 0;
+    for (ULONG i = 0; i + 4 <= len; i += 2) {
+        ULONG v = ((ULONG)p[i] << 24) | ((ULONG)p[i + 1] << 16) | ((ULONG)p[i + 2] << 8) | p[i + 3];
+        if (v >= lo && v <= hi) {
+            v += (ULONG)delta;
+            p[i] = (UBYTE)(v >> 24); p[i + 1] = (UBYTE)(v >> 16); p[i + 2] = (UBYTE)(v >> 8); p[i + 3] = (UBYTE)v;
+            n++; i += 2;
+        }
+    }
+    return n;
+}
+
+static void gh_state_idle(UBYTE *frame)
+{
+    ULONG top = (ULONG)g_game_stack_top;
+    UBYTE *above = frame + 8;                    /* nad zapisanym A6 i adresem powrotu do trampoliny */
+    ULONG depth = top - (ULONG)above;
+    if (!g_game_stack_top || depth > 0x8000) return;
+    /* wczytanie: od razu po starcie (intro też idzie pętlą główną $434), bez wybierania etapu; zapis: tylko w etapie */
+    if (g_state_buf && !g_state_save_req) {
+        if (g_tick_count < 120 || depth != ((struct gh_state_hdr *)g_state_buf)->depth) return;
+    } else if (!(gram_base[GH_PLAYFLAGS] & 0x40)) return;        /* etap nie trwa */
+    if (depth < g_idle_depth_min) g_idle_depth_min = depth;
+    if (!g_state_buf && depth != g_idle_depth_min) return;        /* zapis tylko z pętli głównej */
+    if (g_state_save_req && g_state_save_path) {
+        g_state_save_req = 0;
+        struct gh_state_hdr h;
+        memcpy(h.magic, GH_STATE_MAGIC, 8);
+        h.depth = depth; h.stack_len = depth; h.old_top = top;
+        h.sr_hi = g_md_sr_hi; h.usp = g_md_usp; h.vdp_size = sizeof md.vdp;
+        BPTR f = Open((STRPTR)g_state_save_path, MODE_NEWFILE);
+        int ok = f != 0;
+        if (ok) ok = Write(f, &h, sizeof h) == (LONG)sizeof h;
+        if (ok) ok = Write(f, above, depth) == (LONG)depth;
+        if (ok) ok = Write(f, gram_base, 0x10000) == 0x10000;
+        if (ok) ok = Write(f, &md.vdp, sizeof md.vdp) == (LONG)sizeof md.vdp;
+        if (ok) ok = Write(f, md.z80_ram, sizeof md.z80_ram) == (LONG)sizeof md.z80_ram;
+        if (f) Close(f);
+        nlog("[state] F9: zapis %s, tyknięcie %lu, stos %lu B: %s\n", g_state_save_path, (unsigned long)g_tick_count,
+             (unsigned long)depth, ok ? "OK" : "BŁĄD");
+        return;
+    }
+    if (g_state_buf) {
+        struct gh_state_hdr *h = (struct gh_state_hdr *)g_state_buf;
+        if (h->depth != depth) return;                            /* inna głębokość – czekamy */
+        UBYTE *p = g_state_buf + sizeof *h;
+        LONG delta = (LONG)(top - h->old_top);
+        Forbid();
+        memcpy(above, p, depth); p += depth;
+        memcpy(gram_base, p, 0x10000); p += 0x10000;
+        memcpy(&md.vdp, p, sizeof md.vdp); p += sizeof md.vdp;
+        memcpy(md.z80_ram, p, sizeof md.z80_ram);
+        g_md_sr_hi = h->sr_hi; g_md_usp = h->usp;
+        Permit();
+        ULONG lo = h->old_top - 0x10000, hi = h->old_top + 64;
+        ULONG rs = delta ? gh_state_reloc(above, depth, lo, hi, delta) : 0;
+        ULONG rr = delta ? gh_state_reloc(gram_base, 0x10000, lo, hi, delta) : 0;
+        { extern uint16_t md_tile_ver[2048]; extern uint8_t md_tile_dirty[2048];
+          for (int t = 0; t < 2048; t++) { md_tile_ver[t]++; md_tile_dirty[t] = 1; } }
+        md.vdp.gen++;
+        g_vb_due = 0;
+        nlog("[state] wczytany %s w tyknięciu %lu: stos %lu B, przesunięcie %ld, poprawione słowa: stos %lu, RAM %lu\n",
+             g_state_load_path, (unsigned long)g_tick_count, (unsigned long)depth, (long)delta,
+             (unsigned long)rs, (unsigned long)rr);
+        FreeVec(g_state_buf); g_state_buf = NULL;
+    }
+}
+
+static void gh_state_read(void)
+{
+    BPTR f = Open((STRPTR)g_state_load_path, MODE_OLDFILE);
+    if (!f) { nlog("[state] brak pliku %s\n", g_state_load_path); return; }
+    struct gh_state_hdr h;
+    int ok = Read(f, &h, sizeof h) == (LONG)sizeof h && !memcmp(h.magic, GH_STATE_MAGIC, 8)
+             && h.vdp_size == sizeof md.vdp && h.depth <= 0x8000;
+    if (ok) {
+        g_state_size = sizeof h + h.depth + 0x10000 + sizeof md.vdp + sizeof md.z80_ram;
+        g_state_buf = AllocVec(g_state_size, MEMF_ANY);
+        ok = g_state_buf != NULL;
+        if (ok) { memcpy(g_state_buf, &h, sizeof h);
+                  ok = Read(f, g_state_buf + sizeof h, g_state_size - sizeof h) == (LONG)(g_state_size - sizeof h); }
+        if (!ok && g_state_buf) { FreeVec(g_state_buf); g_state_buf = NULL; }
+    }
+    Close(f);
+    nlog("[state] %s: %s\n", g_state_load_path, ok ? "wczytany do pamięci, czeka na etap" : "zły plik");
+}
+
 void gh_hal_idle_c(void)
 {
     static int skipped = 0;
     g_halflag_calls++; g_sor2_waits++;
     g_main_seen = 1;
     g_md_sr_hi = 0x23;                            /* rozkaz z $434: move.w #$2300,sr */
+    if (g_state_save_req || g_state_buf) {        /* STATESAVE / STATELOAD (testy) */
+        int old = g_in_idle;
+        g_in_idle = 1;                            /* VBlank w tym czasie tylko liczony */
+        gh_state_idle((UBYTE *)__builtin_frame_address(0));
+        g_in_idle = old;
+    }
     g_sor2_stage = 1;
     for (;;) {
         if (g_restart_req && g_game_stack_top) game_reset();
@@ -771,6 +926,20 @@ void gh_hal_idle_c(void)
                  gram_base[0xA284], gram_base[0xA285], (unsigned long)(md.vdp.gen - g_gh_snapgen));
         }
     }
+    /* Parzystość klatek logiki: gra miga postacią (pokaż / schowaj co klatkę). Gdy pomijanie trafia stale w tę samą
+       parzystość, pokazywana jest tylko faza „schowana” i postać znika. Po g_fskip_par renderach tej samej parzystości,
+       gdy pomijanie działa (poprzednia klatka pominięta), klatka tej samej parzystości jest pominięta – następna ma drugą.
+       Nic nie kosztuje (19.12.2026: wymuszony render drugiej parzystości kosztował logikę 98→85 % w walce z Orange).
+       FSKIPPAR=0 wyłącza. */
+    static int par_last = -1, par_run = 0;
+    int par = (int)(g_bt_vb_seq & 1);
+    int cells = gh_sprite_cells();
+    g_spr_ring[g_spr_ring_pos & 255] = (UWORD)cells;
+    g_spr_ring_pos++;
+
+    if (g_frameskip && g_fskip_par && skipped > 0 && skipped < 3 && par_run >= g_fskip_par && par == par_last) {
+        skipped++; g_frames_skipped++; g_frames_par_forced++; return;
+    }
     if (g_frameskip && g_vb_due && skipped < 3) { skipped++; g_frames_skipped++; return; }
     struct EClockVal r0, r1;
     if (TimerBase) ReadEClock(&r0);
@@ -782,7 +951,18 @@ void gh_hal_idle_c(void)
             skipped++; g_frames_skipped++; g_frames_skipped_pred++; return;
         }
     }
+    /* Sprite'y na ekranie (komórki 8×8): boss Orange miga w innym rytmie niż co drugą klatkę (19.12.2026, gra
+       użytkownika: po regule parzystości postać gracza już nie znikała, boss często tak). Gdy pomijanie działa,
+       a ta klatka ma wyraźnie mniej sprite'ów niż ostatnio narysowana, też jest pominięta – nic nie kosztuje,
+       w następnej zwykle postać wraca. FSKIPSPR=0 wyłącza. */
+    if (g_frameskip && g_fskip_spr && skipped > 0 && skipped < 3 && g_spr_last_drawn >= 8
+        && cells * 4 < g_spr_last_drawn * 3) {
+        skipped++; g_frames_skipped++; g_frames_spr_skipped++; return;
+    }
+    g_spr_last_drawn = cells;
+    g_spr_ring[(g_spr_ring_pos - 1) & 255] |= 0x8000;
     skipped = 0;
+    if (par == par_last) par_run++; else { par_last = par; par_run = 1; }
     g_sor2_stage = 3;
     {
         int old = g_in_idle;
@@ -1195,6 +1375,7 @@ static int   g_move16 = 1;                /* opcja NOMOVE16 */
 static int   g_noclr = 0;                 /* opcja NOCCLR (pomiar): bez CacheClearE przed MOVE16 */
 static volatile int g_paused = 0;         /* P: pauza portu (standard klawiszy) */
 static ULONG g_bc_toggles = 0;            /* naciśnięcia F9 */
+static int   g_bc_toggle_key = 0;          /* BCTOGGLE: F9 przełącza pamięć planu B (pomiary) */
 static ULONG g_blit_m16 = 0, g_blit_wcp = 0;
 static int blit_move16(struct BitMap *bm, const uint8_t *src)
 {
@@ -1355,6 +1536,8 @@ static UBYTE g_startkey[2] = { 0x01, 0x02 };
 static UBYTE g_kstart[2];
 static int   g_kb_player = 0;
 static ULONG g_jprev[2], g_jt_red[2], g_jt_blue[2];
+static ULONG g_jfix_n[2]; static int g_jfix_wait[2];   /* port ustawiony ponownie na wybrany typ */
+static ULONG g_jbad_n[2], g_jheld[2], g_jpause_n[2], g_jstart_log[2];   /* pad CD32: złe odczyty, przyciski trzymane, pauzy */
 static int   g_jspec[2];
 static int dev_parse(const char *v)
 {
@@ -1453,8 +1636,10 @@ static void input_key(UWORD code, uint8_t *kb)
         return;
     }
     if (g_esc_ask && down) { esc_cancel(); return; }               /* inny klawisz = nie kończ */
-    if (key == 0x58) {                                             /* F9: pomiar planu B */
-        if (down) { extern int md_render_bcache; md_render_bcache ^= 1; g_bc_toggles++; }
+    if (key == 0x58) {                                             /* F9: zapis stanu (tylko z opcją STATESAVE=) */
+        /* przełącznik pamięci planu B pod F9 wyłączony w wydaniach (użytkownik 19.12.2026); do pomiarów BCTOGGLE */
+        if (down && g_state_save_path) { g_state_save_req = 1; return; }
+        if (down && g_bc_toggle_key) { extern int md_render_bcache; md_render_bcache ^= 1; g_bc_toggles++; }
         return;
     }
     int a = g_key_action[key] - 1;
@@ -1493,7 +1678,8 @@ static void input_key(UWORD code, uint8_t *kb)
         return;
     }
     if (a <= 7) kb[a] = (uint8_t)down;
-    else if (a == 8) { if (down) { g_paused ^= 1; snd_paused = g_paused; } }
+    else if (a == 8) { if (down) { g_paused ^= 1; snd_paused = g_paused;
+        nlog("[key] pauza z klawiatury: %s, tyknięcie %lu\n", g_paused ? "włączona" : "wyłączona", (unsigned long)g_tick_count); } }
     else if (a == 9) { if (down) weapon_next(); }
 }
 
@@ -1505,7 +1691,32 @@ static void joy_player(int p, uint8_t *jp)
     int dev = g_dev[p];
     if ((dev != DEV_JOY && dev != DEV_CD32) || !LowLevelBase) return;
     ULONG st = ReadJoyPort(g_jport[p]);
-    ULONG rise = st & ~g_jprev[p];
+    /* Typ portu jest jeden na system: inny program (okno startowe przy zamknięciu, poprzednia gra)
+       może go cofnąć do autosense i pad CD32 czyta się wtedy jak joystick. Gdy odczyt nie ma
+       wybranego typu, ustawiamy port ponownie, najwyżej raz na 50 tyknięć (AvPJaguar 18.12.2026). */
+    {
+        ULONG want = dev == DEV_CD32 ? JP_TYPE_GAMECTLR : JP_TYPE_JOYSTK;
+        if ((st & JP_TYPE_MASK) != want) {
+            if (g_jfix_wait[p] == 0) {
+                SetJoyPortAttrs(g_jport[p], SJA_Type, dev == DEV_CD32 ? SJA_TYPE_GAMECTLR : SJA_TYPE_JOYSTK, TAG_DONE);
+                g_jfix_n[p]++;
+                g_jfix_wait[p] = 50;
+            } else g_jfix_wait[p]--;
+        } else g_jfix_wait[p] = 0;
+    }
+    ULONG prev = g_jprev[p];
+    if (dev == DEV_CD32) {
+        /* Pauza sama się włączała (użytkownik 19.12.2026, pad CD32): pojedyncze złe odczyty. Odczyt bez typu pada
+           albo ze wszystkimi 7 przyciskami naraz – przyciski jak w poprzednim odczycie (kierunki zostają). */
+        const ULONG allb = JPF_BUTTON_RED | JPF_BUTTON_BLUE | JPF_BUTTON_GREEN | JPF_BUTTON_YELLOW |
+                           JPF_BUTTON_PLAY | JPF_BUTTON_REVERSE | JPF_BUTTON_FORWARD;
+        ULONG ty = st & JP_TYPE_MASK;
+        if ((ty != JP_TYPE_GAMECTLR && ty != JP_TYPE_NOTAVAIL) || (st & allb) == allb) {
+            g_jbad_n[p]++;
+            st = (st & ~(allb | JP_TYPE_MASK)) | (prev & allb) | JP_TYPE_GAMECTLR;
+        }
+    }
+    ULONG rise = st & ~prev;
     g_jprev[p] = st;
     if ((st & JP_TYPE_MASK) == JP_TYPE_NOTAVAIL) return;
     jp[0] = (st & JPF_JOY_UP) != 0;   jp[1] = (st & JPF_JOY_DOWN) != 0;
@@ -1524,8 +1735,19 @@ static void joy_player(int p, uint8_t *jp)
     }
     if (dev == DEV_CD32) {
         const UBYTE *pb = p ? g_padbtn2 : g_padbtn;
-        for (int k = 0; k < 4; k++) jp[4 + k] = (st & g_padbit[pb[k]]) != 0;   /* cios, skok, specjalny, Start */
-        if (rise & g_padbit[pb[4]]) { g_paused ^= 1; snd_paused = g_paused; }  /* pauza */
+        for (int k = 0; k < 3; k++) jp[4 + k] = (st & g_padbit[pb[k]]) != 0;   /* cios, skok, specjalny */
+        /* Start (w grze też pauza) i pauza portu: przycisk liczy się, gdy jest wciśnięty w dwóch odczytach
+           z rzędu (jedna klatka opóźnienia) – pojedynczy zły odczyt pauzy nie włączy. */
+        ULONG held = st & prev;
+        jp[7] = (held & g_padbit[pb[3]]) != 0;
+        ULONG hrise = held & ~g_jheld[p];
+        g_jheld[p] = held;
+        if (hrise & g_padbit[pb[4]]) { g_paused ^= 1; snd_paused = g_paused; g_jpause_n[p]++;  /* pauza */
+            nlog("[pad] pauza z pada gracza %d: %s, tyknięcie %lu, odczyt %08lX\n", p + 1, g_paused ? "włączona" : "wyłączona",
+                 (unsigned long)g_tick_count, (unsigned long)st); }
+        if ((held & ~g_jstart_log[p]) & g_padbit[pb[3]])
+            nlog("[pad] Start z pada gracza %d, tyknięcie %lu, odczyt %08lX\n", p + 1, (unsigned long)g_tick_count, (unsigned long)st);
+        g_jstart_log[p] = held;
         return;
     }
     /* poza etapem (menu, wybór postaci, ekrany między etapami) przycisk 1 = Start. Gunstar (11.12.2026):
@@ -1860,6 +2082,7 @@ static void bug_start(void)
     int ok = bug_save_bmp(g_bug_file[1], g_indexed, g_pal) & bug_save_bin(g_bug_file[2]);
     bug_save_txt();
     nlog("[bug] F10: %s (%s)\n", p, ok ? "zapisane" : "BŁĄD zapisu");
+    gh_spr_ring_log("[sprring]");
     if (ok) {                                                   /* wspólny program zgłoszeń, jeśli jest */
         snprintf(g_bug_msg, sizeof g_bug_msg, "BUG REPORT ON THE WORKBENCH SCREEN...");
         g_bug_msg2[0] = 0;
@@ -2587,7 +2810,7 @@ static const char *g_hb_path = NULL;
 static ULONG g_hb_every = 250;
 /* Gunstar Heroes (WinUAE 10.12.2026): zagnieżdżony VBlank z wyjątku zadania (zapas po 30 tyknięciach) przy wejściu
    w scenę $48 (logo Treasure, rozpakowywanie w VBlanku ponad 30 tyknięć) zawieszał całą Amigę. Domyślnie VBlank
-   tylko z pętli czekania $434; VBFALLBACK włącza starą drogę. VBDUE=N: ile VBlanków z czasu logiki ($F704 = 0) nadrobić (0). */
+   tylko z pętli czekania $434; VBFALLBACK włącza starą drogę. VBDUE=N: ile VBlanków z czasu logiki ($F704 = 0) nadrobić (1). */
 static int g_novbfallback = 1;
 static int g_ram_nocache = 0;
 static int g_vb_nest = 1;
@@ -2596,7 +2819,7 @@ static int g_hb_rom = 0;
 static int g_noexclogic = 0;
 static ULONG g_noexc_skipped = 0;
 static ULONG g_ramnc_off = 0, g_ramnc_len = 0;
-static int g_vb_due_logic = 0;
+static int g_vb_due_logic = 1;   /* domyślnie 1 od 0.05 (walka z Orange: logika 84–94 → 98–100 %, użytkownik 19.12.2026); VBDUE=0 wyłącza */
 static UBYTE *g_rom_ref = NULL;                /* kopia ROM-u (HEARTBEAT): pierwszy zmieniony bajt w pulsie */
                                            /* HBEVERY=N: co ile tyknięć */
 static volatile ULONG g_exc_count;
@@ -3367,6 +3590,11 @@ int main(int argc, char **argv)
         if (strncmp(argv[i], "STAGE=", 6) == 0)  { g_stage = atoi(argv[i] + 6); if (g_stage < 1 || g_stage > 4) g_stage = 0; }
         if (strcmp(argv[i], "FRAMESKIP=0") == 0) g_frameskip = 0;
         if (strncmp(argv[i], "FSKIPLAT=", 9) == 0) g_fskip_lat_us = (ULONG)atol(argv[i] + 9);
+        if (strncmp(argv[i], "FSKIPPAR=", 9) == 0) g_fskip_par = atoi(argv[i] + 9);
+        if (strncmp(argv[i], "FSKIPSPR=", 9) == 0) g_fskip_spr = atoi(argv[i] + 9);
+        if (strncmp(argv[i], "STATESAVE=", 10) == 0) g_state_save_path = argv[i] + 10;
+        if (strncmp(argv[i], "STATELOAD=", 10) == 0) g_state_load_path = argv[i] + 10;
+        if (strcmp(argv[i], "BCTOGGLE") == 0) g_bc_toggle_key = 1;
         if (strncmp(argv[i], "BURN=", 5) == 0) g_burn_us = (ULONG)atoi(argv[i] + 5);
         if (strncmp(argv[i], "VDPDUMP=", 8) == 0) g_vdpdump = argv[i] + 8;
         if (strncmp(argv[i], "DUMPEVERY=", 10) == 0) g_dump_every = (ULONG)atoi(argv[i] + 10);
@@ -3390,6 +3618,7 @@ int main(int argc, char **argv)
         if (strcmp(argv[i], "NOSPLITCACHE") == 0) md_render_split_cache = 0;
         if (strncmp(argv[i], "RCHECK=", 7) == 0) g_rcheck = atoi(argv[i] + 7);
         if (strcmp(argv[i], "NOCUSKIP") == 0) { extern int md_render_cuskip; md_render_cuskip = 0; }
+        if (strcmp(argv[i], "NOVCOLB") == 0) md_render_vcolb = 0;        /* kolumny planu B drogą wzorcową (jak do 0.03) */
         if (strcmp(argv[i], "NOVCOL") == 0) md_render_vcol = 0;          /* kolumny R11 bit 2 drogą wzorcową */
         if (strcmp(argv[i], "NOBHCACHE") == 0) { extern int md_render_bhcache; md_render_bhcache = 0; }
         if (strcmp(argv[i], "HIBIT") == 0) { extern int md_render_hibit; md_render_hibit = 1; }
@@ -4184,6 +4413,7 @@ int main(int argc, char **argv)
 
         void (*target)(void) = (void (*)(void))GH_RESET_PC;
         g_game_stack_top = stack_top;              /* RESET gry (Esc w misji) */
+        if (g_state_load_path) gh_state_read();
         int from_longjmp = setjmp(g_bootstart_jmp);
 
         if (from_longjmp == 0) {
@@ -4497,6 +4727,12 @@ int main(int argc, char **argv)
                     nlog(" %lu:%lu", (unsigned long)g_gap_ring_tick[k], (unsigned long)g_gap_ring_ms[k]);
                 nlog("\n");
             }
+            if (g_jbad_n[0] || g_jbad_n[1] || g_jpause_n[0] || g_jpause_n[1])
+                nlog("[exit] pad CD32: złych odczytów (bez typu pada / wszystkie przyciski) gracz 1: %lu, gracz 2: %lu; pauz z pada %lu / %lu\n",
+                     (unsigned long)g_jbad_n[0], (unsigned long)g_jbad_n[1], (unsigned long)g_jpause_n[0], (unsigned long)g_jpause_n[1]);
+            if (g_jfix_n[0] || g_jfix_n[1])
+                nlog("[exit] joystick / pad CD32: port ustawiony ponownie na wybrany typ, gracz 1: %lu razy, gracz 2: %lu razy\n",
+                     (unsigned long)g_jfix_n[0], (unsigned long)g_jfix_n[1]);
             if (g_snd_on && snd_use_ahi == 1)
                 nlog("[snd] AHI: oddanych buforów %lu, pierwszy przy tyknięciu %lu, ostatni przy %lu (z %lu)\n",
                      (unsigned long)snd_stat_ahi_done, (unsigned long)(snd_stat_ahi_first ? snd_stat_ahi_first - 1 : 0),
@@ -4524,6 +4760,11 @@ int main(int argc, char **argv)
             nlog("[frameskip] od tyknięcia do decyzji o renderze średnio %lu us\n", (unsigned long)(g_since_n ? g_since_sum / g_since_n * 1000UL / 709UL : 0));
             nlog("[frameskip] %s, pominiętych klatek obrazu %lu\n", g_frameskip ? "AUTO" : "wyłączony",
                  (unsigned long)g_frames_skipped);
+            nlog("[frameskip] parzystość (FSKIPPAR %d): klatek pominiętych dla zmiany parzystości %lu\n", g_fskip_par,
+                 (unsigned long)g_frames_par_forced);
+            nlog("[frameskip] sprite'y (FSKIPSPR %d): klatek pominiętych z ubytkiem sprite'ów %lu\n", g_fskip_spr,
+                 (unsigned long)g_frames_spr_skipped);
+            gh_spr_ring_log("[frameskip] ostatnie migawki – komórki sprite'ów (* = narysowana):");
             nlog("[ekran] tryb RTG $%08lX \"%s\"\n", (unsigned long)g_mode_id, g_mode_name);
             {
                 ULONG cnt = g_sr_n < SCROLL_RING ? g_sr_n : SCROLL_RING;

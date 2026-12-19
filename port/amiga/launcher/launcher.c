@@ -48,7 +48,7 @@ static const char vers[] __attribute__((used)) = "$VER: GunstarHeroes " US_VERSI
 /* ------------------------------------------------------------------ teksty */
 enum { T_TITLE, T_SOUND, T_OUTPUT, T_CONTROL, T_DEVICE, T_PLAYER1, T_PLAYER2, T_CHANGE,
        T_PLAY, T_SAVE, T_QUIT, T_DEFAULT, T_PRESS, T_PRESSPAD, T_NOGAME, T_NOROM,
-       T_NOTE1, T_NOTE2, T_PORTJOY, T_PORTMOUSE, T_LANG, T_COUNT };
+       T_NOTE1, T_NOTE2, T_NOTE3, T_PORTJOY, T_PORTMOUSE, T_LANG, T_PADPIC, T_NOPIC, T_COUNT };
 static const char *txt_pl[T_COUNT] = {
     "Gunstar Heroes " US_VERSION " - ustawienia", "Dzwiek i napisy", "Dzwiek:", "Sterowanie", "Urzadzenie",
     "Gracz 1", "Gracz 2", "Zmien", "Graj", "Zapisz", "Wyjdz", "Domyslne",
@@ -57,7 +57,9 @@ static const char *txt_pl[T_COUNT] = {
     "Brak ROM-u gry.\nWloz zrzut kartridza Gunstar Heroes (USA)\njako rom/gunstar.md (1 MB) - patrz doc/Install.txt.",
     "Joystick: przycisk 1 strzal, 2 skok, oba naraz zmiana broni.",
     "Poza etapem przycisk 1 = Start. Gracz 2: Start. Esc = koniec.",
-    "port joysticka", "port myszy", "Napisy w grze:" };
+    "Klawiatura: tylko podlaczona przez USB.",
+    "port joysticka", "port myszy", "Napisy w grze:", "Pad CD32...",
+    "Brak obrazka pada (doc/GunstarHeroes_pad_pl.iff)\nalbo programu SYS:Utilities/MultiView." };
 static const char *txt_en[T_COUNT] = {
     "Gunstar Heroes " US_VERSION " - settings", "Sound and texts", "Sound:", "Controls", "Device",
     "Player 1", "Player 2", "Change", "Play", "Save", "Quit", "Default",
@@ -66,7 +68,9 @@ static const char *txt_en[T_COUNT] = {
     "The game ROM is missing.\nPut your dump of the Gunstar Heroes (USA) cartridge\nas rom/gunstar.md (1 MB) - see doc/Install.txt.",
     "Joystick: button 1 shot, 2 jump, both together change weapon.",
     "Outside a stage button 1 = Start. Player 2 joins: Start. Esc quits.",
-    "joystick port", "mouse port", "Game texts:" };
+    "Keyboard: only one connected through USB.",
+    "joystick port", "mouse port", "Game texts:", "CD32 pad...",
+    "The pad picture (doc/GunstarHeroes_pad_en.iff)\nor SYS:Utilities/MultiView is missing." };
 static const char **T = txt_en;
 
 #define NA 9                                       /* akcje: 0-3 kierunki, 4 strzał, 5 skok, 6 zmiana broni, 7 Start, 8 pauza */
@@ -76,10 +80,10 @@ static const char **ACT = act_en;
 
 enum { D_OFF = 0, D_KEYB, D_JOY, D_CD32 };
 static const char *dev_opt[4] = { "OFF", "KEYBOARD", "JOY", "CD32" };
-static STRPTR dev1_pl[] = { "Klawiatura", "Joystick", "Pad CD32", NULL };          /* gracz 1: bez „brak” */
-static STRPTR dev1_en[] = { "Keyboard", "Joystick", "CD32 pad", NULL };
-static STRPTR dev2_pl[] = { "Brak", "Klawiatura", "Joystick", "Pad CD32", NULL };
-static STRPTR dev2_en[] = { "None", "Keyboard", "Joystick", "CD32 pad", NULL };
+static STRPTR dev1_pl[] = { "Klawiatura USB", "Joystick", "Pad CD32", NULL };          /* gracz 1: bez „brak” */
+static STRPTR dev1_en[] = { "USB keyboard", "Joystick", "CD32 pad", NULL };
+static STRPTR dev2_pl[] = { "Brak", "Klawiatura USB", "Joystick", "Pad CD32", NULL };
+static STRPTR dev2_en[] = { "None", "USB keyboard", "Joystick", "CD32 pad", NULL };
 static STRPTR out_lbl[] = { "Paula", "AHI", NULL };
 static STRPTR lang_lbl[] = { "English", "Polski", NULL };      /* P.lang: 0 angielski, 1 polski */
 /* przyciski pada CD32 (indeksy w PADBTN): 0 czerwony, 1 niebieski, 2 zielony, 3 żółty, 4 Play, 5 L, 6 R */
@@ -203,7 +207,7 @@ static const char *keyname(UBYTE c, char *buf)
 static int key_reserved(UBYTE c) { c &= 0x7F; return c == 0x45 || c == 0x59 || c == 0x5F; }   /* Esc, F10, Help */
 
 /* ------------------------------------------------------------------ okno */
-enum { G_OUT = 1, G_DEV0 = 2, G_DEV1 = 3, G_LANG = 4, G_PLAY = 10, G_SAVE, G_QUIT, G_DEFAULT, G_CHG = 100 };
+enum { G_OUT = 1, G_DEV0 = 2, G_DEV1 = 3, G_LANG = 4, G_PLAY = 10, G_SAVE, G_QUIT, G_DEFAULT, G_PADPIC, G_CHG = 100 };
 static struct Screen *scr;
 static APTR vi;
 static struct Gadget *glist, *g_dev[2], *g_fld[2][NA], *g_chg[2][NA];
@@ -311,6 +315,8 @@ static void draw_frames(void)
     }
     Move(rp, 16, sec_y[2] + rp->TxBaseline); Text(rp, T[T_NOTE1], strlen(T[T_NOTE1]));
     Move(rp, 16, sec_y[2] + fh + 2 + rp->TxBaseline); Text(rp, T[T_NOTE2], strlen(T[T_NOTE2]));
+    /* klawiatura Amigi działa w grach źle – tylko klawiatura USB (użytkownik 13.12.2026) */
+    Move(rp, 16, sec_y[2] + 2 * (fh + 2) + rp->TxBaseline); Text(rp, T[T_NOTE3], strlen(T[T_NOTE3]));
 }
 
 static int open_window(void)
@@ -380,12 +386,15 @@ static int open_window(void)
     ng.ng_LeftEdge = col_x[1] + fw + 6; ng.ng_TopEdge = y; ng.ng_Width = cw; ng.ng_Height = fh + 4;
     ng.ng_GadgetText = (UBYTE *)T[T_DEFAULT]; ng.ng_GadgetID = G_DEFAULT; ng.ng_Flags = PLACETEXT_IN;
     g = CreateGadget(BUTTON_KIND, g, &ng, TAG_DONE);
+    /* obrazek sterowania padem CD32 w MultiView (decyzja użytkownika 19.12.2026, wzór AvPJaguar) */
+    ng.ng_LeftEdge = col_x[1]; ng.ng_Width = fw; ng.ng_GadgetText = (UBYTE *)T[T_PADPIC]; ng.ng_GadgetID = G_PADPIC;
+    g = CreateGadget(BUTTON_KIND, g, &ng, TAG_DONE);
     y += row_h + 4;
     sec_h[1] = y - sec_y[1];
 
     y += 6;
     sec_y[2] = y;
-    y += 2 * (fh + 2) + 8;
+    y += 3 * (fh + 2) + 8;
     int bwid = (win_w - 16 - 2 * 12) / 3;
     const int ids[3] = { G_PLAY, G_SAVE, G_QUIT };
     const int tx[3] = { T_PLAY, T_SAVE, T_QUIT };
@@ -504,8 +513,33 @@ static int run_game(void)
     return 1;
 }
 
+/* obrazek pada: SYS:Utilities/MultiView PROGDIR:doc/GunstarHeroes_pad_<pl|en>.iff, okno na Workbenchu */
+static void show_pad_picture(void)
+{
+    char dir[256] = "", pic[300], cmd[400];
+    BPTR pd = GetProgramDir();
+    if (!pd || !NameFromLock(pd, (STRPTR)dir, sizeof dir - 2)) strcpy(dir, "PROGDIR:");
+    int dl = strlen(dir);
+    if (dl && dir[dl - 1] != ':' && dir[dl - 1] != '/') { dir[dl++] = '/'; dir[dl] = 0; }
+    snprintf(pic, sizeof pic, "%sdoc/GunstarHeroes_pad_%s.iff", dir, T == txt_pl ? "pl" : "en");
+    BPTR l = Lock((STRPTR)pic, ACCESS_READ);
+    int ok = l != 0;
+    if (l) UnLock(l);
+    if (ok) {
+        snprintf(cmd, sizeof cmd, "SYS:Utilities/MultiView \"%s\"", pic);
+        BPTR in = Open("NIL:", MODE_OLDFILE), out = Open("NIL:", MODE_NEWFILE);
+        ok = in && out && SystemTags(cmd, SYS_Input, (ULONG)in, SYS_Output, (ULONG)out, SYS_Asynch, TRUE, TAG_DONE) != -1;
+        if (!ok) { if (in) Close(in); if (out) Close(out); }
+    }
+    if (!ok) {
+        struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)"Gunstar Heroes", (UBYTE *)T[T_NOPIC], (UBYTE *)"OK" };
+        EasyRequestArgs(win, &es, NULL, NULL);
+    }
+}
+
 int main(void)
 {
+    int game_started = 0;                          /* gra uruchomiona: portów nie oddajemy (niżej) */
     IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 39);
     GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 39);
     GadToolsBase = OpenLibrary("gadtools.library", 39);
@@ -524,7 +558,7 @@ int main(void)
     int done = 0;
     /* przełącznik testowy: ENV:GunstarHeroesAutoPlay = od razu „Graj” (bez zapisu ustawień);
        po teście koniecznie UnSetEnv GunstarHeroesAutoPlay */
-    { char ap[8]; if (GetVar((STRPTR)"GunstarHeroesAutoPlay", (STRPTR)ap, sizeof ap, GVF_GLOBAL_ONLY) > 0 && run_game() == 1) done = 1; }
+    { char ap[8]; if (GetVar((STRPTR)"GunstarHeroesAutoPlay", (STRPTR)ap, sizeof ap, GVF_GLOBAL_ONLY) > 0 && run_game() == 1) done = game_started = 1; }
     while (!done) {
         /* Ctrl-C (AmiAgent stop, Break) zamyka okno jak gadżet zamknięcia */
         ULONG got = Wait((1UL << win->UserPort->mp_SigBit) | SIGBREAKF_CTRL_C);
@@ -583,6 +617,7 @@ int main(void)
                     show_fields();
                 }
                 else if (id == G_SAVE) prefs_save();
+                else if (id == G_PADPIC) show_pad_picture();
                 else if (id == G_PLAY) {
                     /* gra startuje asynchronicznie, okno startowe się zamyka (użytkownik 1.12.2026) */
                     prefs_save();
@@ -595,7 +630,7 @@ int main(void)
                         ActivateWindow(win);
                         break;
                     }
-                    done = 1;
+                    done = game_started = 1;
                     break;
                 }
                 else if (id == G_QUIT) done = 1;
@@ -604,8 +639,11 @@ int main(void)
     }
 out:
     close_window();
-    if (LowLevelBase) {                            /* porty z powrotem do systemu */
-        for (int p = 0; p < 2; p++)
+    if (LowLevelBase) {
+        /* Porty z powrotem do systemu – ale nie po starcie gry: gra działa w tle (SYS_Asynch) i już
+           ustawiła typ portu; SJA_Reinitialize cofnęłoby pad CD32 do autosense („joystick”: tylko
+           kierunki, czerwony, niebieski). Typ portu jest jeden na system (AvPJaguar 18.12.2026). */
+        for (int p = 0; p < 2 && !game_started; p++)
             if (P.dev[p] >= D_JOY) SetJoyPortAttrs(port_of(p), SJA_Reinitialize, TRUE, TAG_DONE);
         CloseLibrary(LowLevelBase);
     }

@@ -45,10 +45,12 @@ cp "$D/rom_ReadMe.txt" "$R/$G/rom/ReadMe.txt"
 cp "$D/sounds_ReadMe.txt" "$R/$G/sounds/ReadMe.txt"
 cp "$D/Install.txt" "$D/$P.txt" "$D/${P}_en.txt" "$D/${P}_release.txt" "$D/${P}_release_en.txt" "$D/${P}_release_de.txt" "$R/$G/doc/"
 cp COPYING "$R/$G/doc/COPYING"
+# obrazki sterowania padem CD32 (przycisk w oknie ustawień, MultiView): python tools/make_pad_picture.py
+for l in pl en; do [ -f build/pad/${P}_pad_$l.iff ] || { echo "build/pad/${P}_pad_$l.iff missing: python tools/make_pad_picture.py" >&2; exit 1; }; cp build/pad/${P}_pad_$l.iff "$R/$G/doc/"; done
 cp tools/release/icon/warp-drawer.info "$R/$G.info"
-python -W ignore::DeprecationWarning tools/make_doc_icon.py "$R/$G/doc.info" --frame tools/release/icon/drawer.png --crop 0 0 46 40 --transparent --drawer --window 430 230 --pos 230 12 >/dev/null
+python -W ignore::DeprecationWarning tools/make_doc_icon.py "$R/$G/doc.info" --frame tools/release/icon/drawer.png --crop 0 0 46 40 --transparent --drawer --window 430 300 --pos 230 12 >/dev/null
 # teksty z ikonami (MultiView); nazwa z .info najwyżej 30 znaków (FFS)
-for t in Install.txt:doc_i:72:10 $P.txt:doc_pl:72:80 ${P}_en.txt:doc_en:282:80 ${P}_release.txt:doc_pl:72:150 ${P}_release_en.txt:doc_en:282:150 ${P}_release_de.txt:doc_i:177:150; do
+for t in Install.txt:doc_i:72:10 $P.txt:doc_pl:72:80 ${P}_en.txt:doc_en:282:80 ${P}_release.txt:doc_pl:72:150 ${P}_release_en.txt:doc_en:282:150 ${P}_release_de.txt:doc_i:177:150 ${P}_pad_pl.iff:doc_pl:72:220 ${P}_pad_en.iff:doc_en:282:220; do
 	IFS=: read -r f pic x y <<EOT
 $t
 EOT

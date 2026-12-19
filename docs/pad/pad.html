@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}"><head><meta charset="utf-8"><title>Gunstar Heroes pad CD32</title>
+<style>
+:root{--bg:#0b0f0c;--panel:#1a1714;--line:#3a322c;--ink:#e8ece6;--mute:#9fb0a2;--hud:#ffb347;
+--red:#e0352b;--blue:#2f6fe0;--green:#2fae4e;--yellow:#f2c418}
+*{box-sizing:border-box}html,body{margin:0;width:800px;height:600px;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 30%,#24201a,#0b0f0c 70%);color:var(--ink);font:15px/1.35 "Segoe UI",Arial,sans-serif}
+h1{font:700 30px/1 Impact,"Arial Black",sans-serif;letter-spacing:2px;margin:18px 0 0;text-align:center;color:#fff}
+h1 span{color:var(--hud)}
+.sub{color:var(--mute);text-align:center;margin:4px 0 0;font-size:14px}
+svg{display:block;margin:0 auto}
+svg text{font-family:"Segoe UI",Arial,sans-serif;font-size:15px;fill:var(--ink)}
+svg .t{font-family:Impact,"Arial Black",sans-serif;font-size:18px;letter-spacing:.5px}
+svg .s{fill:var(--mute);font-size:13.5px}
+.bottom{display:flex;gap:12px;margin:0 22px}
+.box{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.box b{font-family:Impact,"Arial Black",sans-serif;font-weight:400;font-size:17px;color:var(--hud);letter-spacing:.5px}
+.row{display:flex;gap:8px;padding:2px 0;font-size:14px}
+.k{flex:none;font:600 13px "Segoe UI",Arial;background:#302a24;border:1px solid var(--line);border-radius:5px;padding:0 6px;color:#fff;min-width:54px;text-align:center}
+.foot{color:var(--mute);font-size:12.5px;text-align:center;margin-top:7px}
+</style></head><body>
+<h1>GUNSTAR <span>HEROES</span> – {{T_TITLE}}</h1>
+<p class="sub">{{T_SUB}}</p>
+<svg width="800" height="345" viewBox="0 40 1000 430">
+ <defs>
+  <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f45"/><stop offset="1" stop-color="#1c1f22"/></linearGradient>
+  <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55595e"/><stop offset="1" stop-color="#2c2f33"/></linearGradient>
+  <radialGradient id="gl" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ </defs>
+ <ellipse cx="500" cy="452" rx="300" ry="22" fill="#000" opacity=".5"/>
+ <path d="M255 168 q10-34 70-36 h70 q22 0 22 20 v18 z" fill="url(#sh)" stroke="#111" stroke-width="2"/>
+ <path d="M745 168 q-10-34-70-36 h-70 q-22 0-22 20 v18 z" fill="url(#sh)" stroke="#111" stroke-width="2"/>
+ <text x="340" y="160" class="t" text-anchor="middle" fill="#fff">L</text>
+ <text x="660" y="160" class="t" text-anchor="middle" fill="#fff">R</text>
+ <path d="M300 170 h400 c90 0 140 60 140 140 c0 80 -40 130 -100 130 c-50 0 -70 -40 -110 -60 h-260 c-40 20 -60 60 -110 60 c-60 0 -100 -50 -100 -130 c0 -80 50 -140 140 -140 z" fill="url(#body)" stroke="#0d0e10" stroke-width="3"/>
+ <path d="M300 176 h400 c80 0 128 52 133 120" fill="none" stroke="#6b7076" stroke-width="2" opacity=".6"/>
+ <circle cx="320" cy="300" r="78" fill="#17191c"/>
+ <path d="M300 238 h40 v42 h42 v40 h-42 v42 h-40 v-42 h-42 v-40 h42 z" fill="#2b2f34" stroke="#0b0c0d" stroke-width="2"/>
+ <path d="M320 246 l9 14 h-18 z M320 354 l9 -14 h-18 z M266 300 l14 -9 v18 z M374 300 l-14 -9 v18 z" fill="#8b9096"/>
+ <rect x="470" y="318" width="60" height="22" rx="11" fill="#2b2f34" stroke="#0b0c0d" stroke-width="2"/>
+ <path d="M494 322 l14 7 -14 7 z" fill="#8b9096"/>
+ <g stroke="#0b0c0d" stroke-width="2">
+  <circle cx="680" cy="240" r="27" fill="var(--yellow)"/><circle cx="625" cy="295" r="27" fill="var(--green)"/>
+  <circle cx="735" cy="295" r="27" fill="var(--blue)"/><circle cx="680" cy="350" r="27" fill="var(--red)"/>
+ </g>
+ <g fill="url(#gl)"><circle cx="680" cy="240" r="27"/><circle cx="625" cy="295" r="27"/><circle cx="735" cy="295" r="27"/><circle cx="680" cy="350" r="27"/></g>
+ <g stroke="#a08560" stroke-width="1.5" fill="none">
+  <path d="M340 132 V80 H250"/><path d="M660 132 V80 H750"/>
+  <path d="M242 300 H90 V250"/><path d="M500 318 V150"/>
+  <path d="M707 240 H860 V190"/><path d="M598 295 L560 418 H420"/>
+  <path d="M762 295 H960 V340"/><path d="M680 377 V418 H760"/>
+ </g>
+ <text x="246" y="74" class="t" text-anchor="end">L – {{T_L}}</text>
+ <text x="754" y="74" class="t">R – {{T_R}}</text>
+ <text x="20" y="214" class="t">{{T_DPAD}}</text>
+ <text x="20" y="236" class="s">{{T_DPAD2}}</text>
+ <text x="500" y="70" class="t" text-anchor="middle">Play – {{T_PLAY}}</text>
+ <text x="500" y="92" class="s" text-anchor="middle">{{T_PLAY2}}</text>
+ <text x="500" y="110" class="s" text-anchor="middle">{{T_PLAY3}}</text>
+ <text x="864" y="160" class="t" text-anchor="middle">{{T_YELLOW}}</text>
+ <text x="864" y="180" class="s" text-anchor="middle">{{T_YELLOW2}}</text>
+ <text x="995" y="362" class="t" text-anchor="end">{{T_BLUE}}</text>
+ <text x="995" y="382" class="s" text-anchor="end">{{T_BLUE2}}</text>
+ <text x="764" y="424" class="t">{{T_RED}}</text>
+ <text x="414" y="424" class="t" text-anchor="end">{{T_GREEN}}</text>
+ <text x="414" y="444" class="s" text-anchor="end">{{T_GREEN2}}</text>
+</svg>
+<div class="bottom">
+ <div class="box"><b>{{T_GBOX}}</b>
+  <div class="row"><span class="k">Play</span>{{T_G0}}</div>
+  <div class="row"><span class="k">{{K_YELLOW}}</span>{{T_G1}}</div>
+  <div class="row"><span class="k">{{K_P2}}</span>{{T_G2}}</div>
+  <div class="row"><span class="k">Esc</span>{{T_G3}}</div>
+  <div class="row"><span class="k">F10</span>{{T_G4}}</div>
+ </div>
+ <div class="box"><b>{{T_KBBOX}}</b>
+  <div class="row"><span class="k">{{K_ARROWS}}</span>{{T_K0}}</div>
+  <div class="row"><span class="k">Z · X</span>{{T_K1}}</div>
+  <div class="row"><span class="k">A</span>{{T_K2}}</div>
+  <div class="row"><span class="k">Return</span>{{T_K3}}</div>
+  <div class="row"><span class="k">P</span>{{T_K4}}</div>
+ </div>
+</div>
+<p class="foot">{{T_FOOT}}</p>
+</body></html>

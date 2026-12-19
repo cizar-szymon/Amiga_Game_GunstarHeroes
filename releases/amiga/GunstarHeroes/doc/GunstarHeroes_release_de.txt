@@ -5,6 +5,28 @@ Fehler mit F10 (oder Help) im Spiel melden: speichert Spielstand und Bild und
 oeffnet das Berichtsfenster. Die Versionsnummer angeben (Titel des
 Einstellungsfensters oder "Version GunstarHeroes" in der Shell).
 
+0.05 (19.12.2026) - Leistungsverbesserungen und Fehlerbehebungen
+- Volles Spieltempo auch in den schwersten Szenen (Kampf gegen Orange: Schuesse
+  dicht hintereinander).
+- Blinkende Figuren (nach einem Treffer) blinken auf dem Bildschirm wie auf dem
+  Mega Drive.
+- CD32-Pad: Start und Pause reagieren auf einen sicheren Druck; eine einzelne
+  Stoerung beim Lesen des Pads schaltet die Pause nicht ein.
+- Einstellungsfenster: die Taste "CD32 pad..." zeigt ein Bild des Pads mit den
+  Tasten (auch doc/GunstarHeroes_pad_en.iff).
+
+0.04 (19.12.2026)
+- Level mit dem fliegenden Schlachtschiff, Kampf gegen Orange auf der sich
+  neigenden Maschine: der spaltenweise gescrollte Hintergrund wird auf dem
+  schnellen Weg gezeichnet (volles Spieltempo).
+
+0.03 (18.12.2026)
+- CD32-Pad: das Spiel haelt den Port waehrend des ganzen Spiels im Pad-Modus -
+  alle Tasten des Pads funktionieren bei jedem Start aus dem
+  Einstellungsfenster.
+- Tastatur: zum Spielen mit der Tastatur braucht man eine ueber USB (an der
+  Warp-Karte) angeschlossene Tastatur; sonst Joystick oder CD32-Pad.
+
 0.02 (11.12.2026)
 - Schnellere Darstellung der Level (weniger Zeit pro Bild, mehr freie CPU).
 

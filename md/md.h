@@ -197,6 +197,8 @@ extern uint32_t md_stat_lines_fast, md_stat_lines_slow;
 extern uint32_t md_stat_slow_why[6], md_stat_struct_reg[24], md_stat_r1_xor;
 extern int md_render_vcol;               /* kolumny planu A szybką drogą (NOVCOL = 0) */
 extern uint32_t md_stat_vcol_frames, md_stat_vcol_uniform;
+extern int md_render_vcolb;             /* kolumny planu B szybką drogą (NOVCOLB = 0) */
+extern uint32_t md_stat_vcolb_frames;
 int md_lines_slow_reason(const md_line_state_t *ls, int vis);   /* 0 = szybka droga; bity: vdp_lines.inc */
 extern uint32_t md_hint_unknown, md_hint_calls;
 extern int md_hint_keep_regs, md_hint_first_ran;

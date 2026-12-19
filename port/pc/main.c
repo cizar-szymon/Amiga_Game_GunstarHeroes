@@ -635,6 +635,7 @@ static void fx_report(void)
     { extern uint32_t md_stat_laf3_cls[5], md_stat_allfused_lines; if (md_stat_allfused_lines) printf("[laf3] linii %u, komórki: puste %u, A niska pełna %u, A niska %u, A wysoka pełna %u, A wysoka %u\n", md_stat_allfused_lines, md_stat_laf3_cls[0], md_stat_laf3_cls[1], md_stat_laf3_cls[2], md_stat_laf3_cls[3], md_stat_laf3_cls[4]); }
     if (g_cl_frames) printf("[checklines] linii z maskowaniem sprite'ów (X = 0): %u\n", md_ref_masked_lines);
     if (g_cl_frames) printf("[checklines] klatek %u, bez sprite'ow: różnych pikseli %llu / %llu w %u klatkach (pierwsza %d); ze sprite'ami: %llu; szybkie/wzorcowe klatki %u/%u\n", g_cl_frames, (unsigned long long)g_cl_diff_planes, (unsigned long long)g_cl_px, g_cl_bad, (int)g_cl_first, (unsigned long long)g_cl_diff_spr, md_stat_lines_fast, md_stat_lines_slow);
+    printf("[vcol] kolumny B szybką drogą: %u klatek\n", md_stat_vcolb_frames);
     printf("[vcol] szybką drogą: klatek z różnymi kolumnami A %u, kolumny równe %u\n", md_stat_vcol_frames, md_stat_vcol_uniform);
     printf("[slowpath] klatek %u, drogą wzorcową %u (struktura %u, H32 %u, VS co 2 kol. %u, cień %u, obraz wył. %u, okno w kol. %u)\n",
            g_all_frames, g_slow_frames, g_slow_why[0], g_slow_why[1], g_slow_why[2], g_slow_why[3], g_slow_why[4], g_slow_why[5]);
@@ -1162,6 +1163,7 @@ int main(int argc, char **argv)
        klatka ze stanu VDP narysowana wzorcem (bugNNN-ref.bmp) i szybką drogą (bugNNN-fast.bmp), liczba
        różnic – czy obraz psuje renderer, czy zawartość VRAM (BattleTech 3.12.2026). */
     if (getenv("US_BUGBIN")) {
+        { extern int md_ref_nolimits, md_render_spr_limits; if (getenv("US_NOSPRLIM")) { md_ref_nolimits = 1; md_render_spr_limits = 0; } }
         const char *bp = getenv("US_BUGBIN");
         FILE *bf = fopen(bp, "rb");
         static uint8_t bb[8 + 0x10000 + sizeof md.vdp.vram + sizeof md.vdp.cram + sizeof md.vdp.vsram + sizeof md.vdp.regs + 0x2000];
@@ -1192,6 +1194,7 @@ int main(int argc, char **argv)
         for (int i = 0; i < 320 * vis; i++) rgb[i] = pal[ia[i] & 63];
         snprintf(op, sizeof op, "%.*s-fast.bmp", (int)(strlen(bp) - 4), bp); dump_bmp_rgb(op, rgb, 320, vis);
         printf("[bugbin] %d linii, szybka droga – wzorzec: %d różnych pikseli\n", vis, d);
+        { extern uint32_t md_stat_slow_why[6]; printf("[bugbin] kolumny B szybko: %u klatek, wzorcowo z powodu kolumn B: %u\n", md_stat_vcolb_frames, md_stat_slow_why[3]); }
         return 0;
     }
     md.line_mode = getenv("US_OLDFRAME") ? 0 : 1;

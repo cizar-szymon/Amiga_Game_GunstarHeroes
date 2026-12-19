@@ -1003,10 +1003,10 @@ int md_lines_slow_reason(const md_line_state_t *ls, int vis)
     if (!lines_struct_same(ls, vis)) m |= 1;
     if (!(r[12] & 0x81)) m |= 2;
     if (r[11] & 4) {                              /* kolumny: wzorzec tylko przy różnych kolumnach B (3.12.2026) */
-        extern int md_render_vcol;
+        extern int md_render_vcol, md_render_vcolb;
         int vb = 0;
         for (int y = 0; y < vis; y++) vb |= ls[y].pad[0] & 2;
-        if (vb || !md_render_vcol) m |= 4;
+        if ((vb && !md_render_vcolb) || !md_render_vcol) m |= 4;
     }
     if (r[12] & 8) m |= 8;
     if (!(r[1] & 0x40)) m |= 16;
@@ -1028,6 +1028,11 @@ int md_lines_slow_reason(const md_line_state_t *ls, int vis)
    granice kolumn leżą na granicach komórek planu, więc odcinek 8 px ma jedną kolumnę. */
 int      md_render_vcol = 1;                      /* 0 = takie klatki drogą wzorcową (NOVCOL) */
 uint32_t md_stat_vcol_frames, md_stat_vcol_uniform;
+/* Kolumny planu B (Gunstar Heroes 19.12.2026, walka z Orange na końcu etapu 3: przechylona maszyna): plan B bez
+   pamięci podręcznej, odcinkami kolumn (line_plane_cols), plan A i sprite'y jak zwykle. Wcześniej cała klatka szła
+   drogą wzorcową (164 ms na Amidze 1). md_render_vcolb = 0 (NOVCOLB) = stara droga. */
+int      md_render_vcolb = 1;
+uint32_t md_stat_vcolb_frames;
 static inline int vcol_vs(const md_line_state_t *s, int c, int off)
 {
     return ((s->vsram[c * 4 + off] << 8) | s->vsram[c * 4 + off + 1]) & 0x3FF;
@@ -1158,8 +1163,10 @@ static void frame_lines_impl(uint8_t *out, const md_line_state_t *ls, int vis)
     if (!(r[12] & 0x81) || !(r[1] & 0x40)) { md_stat_slow_why[1]++; lines_slow(out, ls, vis); return; }
     if (sh && (!md_render_sh || (r[11] & 4) || r[17] || r[18])) { md_stat_slow_why[2]++; lines_slow(out, ls, vis); return; }
     int vcola = 0;                                  /* plan A: przewijanie pionowe różne w kolumnach */
+    int vcolb = 0;                                  /* plan B: to samo (bez pamięci podręcznej planu B) */
     if (r[11] & 4) {
-        if (!md_render_vcol || vcol_varies(ls, vis, 2)) { md_stat_slow_why[3]++; lines_slow(out, ls, vis); return; }   /* kolumny B: wzorzec */
+        vcolb = vcol_varies(ls, vis, 2);
+        if (!md_render_vcol || (vcolb && !md_render_vcolb)) { md_stat_slow_why[3]++; lines_slow(out, ls, vis); return; }   /* kolumny B: wzorzec */
         vcola = vcol_varies(ls, vis, 1);
         if (!vcola) md_stat_vcol_uniform++;
     }
@@ -1201,6 +1208,11 @@ static void frame_lines_impl(uint8_t *out, const md_line_state_t *ls, int vis)
         for (int y = 0; y < vis; y++) for (int c = 0; c < 20; c++) vca[y][c] = (int16_t)vcol_vs(&ls[y], c, 0);
         md_stat_vcol_frames++;
     }
+    static int16_t vcb[H][20];                      /* przewinięcie kolumn planu B (vcolb) */
+    if (vcolb) {
+        for (int y = 0; y < vis; y++) for (int c = 0; c < 20; c++) vcb[y][c] = (int16_t)vcol_vs(&ls[y], c, 2);
+        md_stat_vcolb_frames++;
+    }
     int wpos = (r[18] & 0x1F) * 8;
     int b_high = 1;
     /* komórki wysokie planów: lista kolumn dla każdego wiersza komórek (przebieg 2 rysuje
@@ -1217,7 +1229,7 @@ static void frame_lines_impl(uint8_t *out, const md_line_state_t *ls, int vis)
     uint32_t pk_rd0 = md_stat_bc_redraw + md_stat_ac_redraw;
     s_cu_clean = md_render_cuskip && s_chg_ok;
     if (s_cu_clean) cu_collect_dirty(r);
-    int cached = md_render_bcache && bc_update_lines(nt_b, hsb, vsb, vis, &b_high, hn_b);
+    int cached = !vcolb && md_render_bcache && bc_update_lines(nt_b, hsb, vsb, vis, &b_high, hn_b);
     PROBE(6);
     static uint8_t inwin[H];
     for (int y = 0; y < vis; y++) inwin[y] = (uint8_t)((r[18] & 0x80) ? (y >= wpos) : (y < wpos));
@@ -1372,7 +1384,8 @@ static void frame_lines_impl(uint8_t *out, const md_line_state_t *ls, int vis)
             if (first < W) bc_copy(d + first, src, W - first);
         } else {
             memset(d, bg, W);
-            line_plane(d, vram, nt_b, wc, hc, hsb[y], vsb[y], y, 0, 0, W);
+            if (vcolb) line_plane_cols(d, vram, nt_b, wc, hc, hsb[y], vcb[y], y, 0);
+            else       line_plane(d, vram, nt_b, wc, hc, hsb[y], vsb[y], y, 0, 0, W);
         }
     }
     if (md_render_band == 0) PROBE(1);
@@ -1399,7 +1412,12 @@ static void frame_lines_impl(uint8_t *out, const md_line_state_t *ls, int vis)
         if (s_skip_on && s_skipl[y]) continue;
         if (allf && !inwin[y]) continue;            /* plany wysokie już w line_all_fused */
         /* (lista komórek wysokich na komórkę była wolniejsza: 4,5 → 6,5 ms, Amiga 2) */
-        if (b_high && hn_b[((y + vsb[y]) & my) >> 3]) {
+        if (vcolb) {                                /* kolumny B: wysokie komórki w którejś kolumnie tej linii */
+            int hb = 0;
+            for (int c = 0; c < 20 && !hb; c++) hb = hn_b[((y + vcb[y][c]) & my) >> 3];
+            if (b_high && hb) { md_dbg_hl_b++; line_plane_cols(d, vram, nt_b, wc, hc, hsb[y], vcb[y], y, 1); }
+        }
+        else if (b_high && hn_b[((y + vsb[y]) & my) >> 3]) {
             md_dbg_hl_b++;
             if (bh) line_bh_cached(d, y, hsb[y], vsb[y]);
             else    line_plane(d, vram, nt_b, wc, hc, hsb[y], vsb[y], y, 1, 0, W);

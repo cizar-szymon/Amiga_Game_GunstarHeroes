@@ -5,6 +5,25 @@ Report bugs with F10 (or Help) in the game: it saves the game state and a
 picture and opens the report window. Give the release number (title of the
 settings window or "Version GunstarHeroes" in the Shell).
 
+0.05 (19.12.2026) - performance improvements and bug fixes
+- Full game speed also in the heaviest scenes (the fight with Orange: shots
+  one right after another).
+- Blinking characters (after a hit) blink on the screen as on the Mega Drive.
+- CD32 pad: Start and pause react to a firm press; a single glitch in reading
+  the pad does not turn the pause on.
+- Settings window: the "CD32 pad..." button shows a picture of the pad with
+  its buttons (also doc/GunstarHeroes_pad_en.iff).
+
+0.04 (19.12.2026)
+- Flying battleship stage, the fight with Orange on the tilting craft: the
+  background scrolled in columns is drawn on the fast path (full game speed).
+
+0.03 (18.12.2026)
+- CD32 pad: the game keeps the port in pad mode for the whole game - all pad
+  buttons work at every start from the settings window.
+- Keyboard: to play from the keyboard you need a keyboard connected through
+  USB (to the Warp card); otherwise a joystick or a CD32 pad.
+
 0.02 (11.12.2026)
 - Faster drawing of the stages (less time per frame, more free CPU).
 

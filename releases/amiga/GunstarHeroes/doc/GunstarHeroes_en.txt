@@ -8,7 +8,7 @@ the Warp card: the game CPU is not emulated, the Mega Drive hardware
 the cartridge (see Install.txt).
 
 The port is made for the Amiga 500 / 1200 / 3000 / 4000 with a Warp card
-(Warp 560, 1240, 1260, 1260 Extreme, 7060) and a 68060. Tested on an A4000
+and a 68060 (Warp 560, 1260, 1260 Extreme, 7060). Tested on an A4000
 with a Warp 7060: 60 frames per second. This is a test version (beta).
 
 
@@ -21,6 +21,8 @@ REQUIREMENTS
 - your own dump of the "Gunstar Heroes (USA)" cartridge, 1 MB
 - sound: recordings of the game sounds in the sounds drawer (see
   Install.txt); without them the game is silent
+- controls: joystick or CD32 pad; to play from the keyboard you need a
+  keyboard connected through USB (to the Warp card)
 - for bug reports: a working TCP/IP stack (e.g. Roadshow)
 
 
@@ -58,8 +60,11 @@ the character choice in their bar at the top of the screen.
 The settings window shows the port next to each player.
 
 
-KEYBOARD (default)
-------------------
+USB KEYBOARD (default)
+----------------------
+To play from the keyboard you need a keyboard connected through USB (to the
+Warp card). Without one, play with a joystick or a CD32 pad.
+
   cursor keys  move, aim
   Z            shot
   X            jump
@@ -82,7 +87,9 @@ JOYSTICK
   P                      pause
 
 CD32 pad: red = shot, blue = jump, green = change weapon, Play = Start,
-yellow = pause (can be changed in the settings window).
+yellow = pause (can be changed in the settings window). A picture of the
+pad with its buttons: the "CD32 pad..." button in the settings window or
+doc/GunstarHeroes_pad_en.iff.
 
 
 BUG REPORTS (F10)

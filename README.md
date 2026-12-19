@@ -6,7 +6,7 @@ not emulated, only the Mega Drive hardware (the VDP picture chip, the sound, the
 Amiga code.
 
 **This is a special port for the Amiga 500 / 1200 / 3000 / 4000 with a Warp accelerator card:
-Warp 560, Warp 1240, Warp 1260, Warp 1260 Extreme or Warp 7060.** It was ported and tested on an
+Warp 560, Warp 1260, Warp 1260 Extreme or Warp 7060 with a 68060.** It was ported and tested on an
 A4000 with a Warp 7060 (68060). The Warp's graphics card makes full speed possible: the game runs
 like the American console (NTSC, 60 frames per second) on an RTG screen.
 
@@ -35,7 +35,8 @@ next to it. On the Amiga: `UnZip GunstarHeroes-<version>.zip -d Work:Games`, the
 [`GunstarHeroes_release_en.txt`](releases/amiga/GunstarHeroes/doc/GunstarHeroes_release_en.txt).
 
 **Requirements:** an Amiga with a 68060 (Warp card), at least 16 MB of free Fast RAM (about 32 MB
-with sound), AmigaOS 3.2, RTG (Picasso96), `mmu.library` (MMULib by Thomas Richter). Bug reports need
+with sound), AmigaOS 3.2, RTG (Picasso96), `mmu.library` (MMULib by Thomas Richter); a joystick or a CD32 pad, or a keyboard connected
+through USB (to the Warp card) to play from the keyboard. Bug reports need
 a TCP/IP stack.
 
 **The ROM is not included.** You need your own dump of the cartridge **Gunstar Heroes (USA)**,

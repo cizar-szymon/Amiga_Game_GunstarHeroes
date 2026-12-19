@@ -7,8 +7,8 @@ karty Warp: procesor gry nie jest emulowany, sprzet Mega Drive (obraz,
 dzwiek, pady) zastapil kod Amigi. Potrzebny jest wlasny zrzut kartridza
 (patrz Install.txt).
 
-Port przeznaczony dla Amigi 500 / 1200 / 3000 / 4000 z karta Warp (Warp 560,
-1240, 1260, 1260 Extreme, 7060) i procesorem 68060. Sprawdzony na A4000
+Port przeznaczony dla Amigi 500 / 1200 / 3000 / 4000 z karta Warp i procesorem
+68060 (Warp 560, 1260, 1260 Extreme, 7060). Sprawdzony na A4000
 z Warp 7060: 60 klatek na sekunde. To wersja testowa (beta).
 
 
@@ -21,6 +21,8 @@ WYMAGANIA
 - wlasny zrzut kartridza "Gunstar Heroes (USA)", 1 MB
 - dzwiek: nagrania dzwiekow gry w szufladzie sounds (patrz Install.txt);
   bez nich gra jest cicha
+- sterowanie: joystick albo pad CD32; do gry z klawiatury potrzebna jest
+  klawiatura podlaczona przez USB (do karty Warp)
 - do zgloszen bledow: dzialajacy stos TCP/IP (np. Roadshow)
 
 
@@ -58,8 +60,11 @@ wybor postaci w jego pasku u gory ekranu.
 Okno ustawien pokazuje przy kazdym graczu jego port.
 
 
-KLAWIATURA (domyslnie)
-----------------------
+KLAWIATURA USB (domyslnie)
+--------------------------
+Do gry z klawiatury potrzebna jest klawiatura podlaczona przez USB (do karty
+Warp). Bez niej graj joystickiem albo padem CD32.
+
   strzalki  ruch, celowanie
   Z         strzal
   X         skok
@@ -82,7 +87,9 @@ JOYSTICK
   P                   pauza
 
 Pad CD32: czerwony = strzal, niebieski = skok, zielony = zmiana broni,
-Play = Start, zolty = pauza (do zmiany w oknie ustawien).
+Play = Start, zolty = pauza (do zmiany w oknie ustawien). Obrazek pada
+z opisem przyciskow: przycisk "Pad CD32..." w oknie ustawien albo
+doc/GunstarHeroes_pad_pl.iff.
 
 
 ZGLASZANIE BLEDOW (F10)

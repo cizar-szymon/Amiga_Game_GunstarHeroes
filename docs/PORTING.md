@@ -378,7 +378,9 @@ robi je przy każdym buildzie; program musi być z tego samego buildu co log).
 - **Wydanie 0.02 (11.12.2026, prośba użytkownika):** szybsze rysowanie etapów (`line_all_fused` wariant 3, w C).
   `make_release.sh`: `GunstarHeroes-0.02.zip` (214 695 B, 0 plików z bajtami ROM-u z 20), pełna paczka
   `private/GunstarHeroes-0.02-full.zip` (183,5 MB); paczki 0.01 w `private/old/`. Testy podstawowe pominięte na słowo
-  użytkownika („nie teraz”); sprawdzenie paczki na Amidze 2 niemożliwe (PC bez dostępu do sieci Amigi, WinError 10013).
+  użytkownika („nie teraz”); sprawdzenie paczki na Amidze 2 niemożliwe (PC bez dostępu do sieci Amigi, WinError 10013). GitHub: `push_public.sh` → `main` `aef163f`
+  (286 plików, 0 z bajtami ROM-u), ZIP 0.02 pod `raw.githubusercontent.com` – HTTP 200. RP4: `make_private.sh` +
+  `push_private.sh` – gunstarheroes 0.02 (full), 132 pliki, 231 522 905 B, `GunstarHeroesNative 0.02`, serwer działa.
 - **Okno startowe `GunstarHeroes` (11.12.2026)** – przerobione z kopii BattleTech: akcje Gunstar (strzał, skok, zmiana
   broni, Start, pauza), ROM `rom/gunstar.md` 1 MB, `GunstarHeroes.prefs`, `ENV:GunstarHeroesAutoPlay`, wersja **0.01**.
   Nowe pole **„Napisy w grze” (English / Polski)** – domyślnie według języka systemu, zapis `LANG=` w prefs, do gry
@@ -416,6 +418,129 @@ robi je przy każdym buildzie; program musi być z tego samego buildu co log).
 - PC: skrypt wejść z pliku to `US_SCRIPT_FILE=plik` (trzeci argument to skrypt w tekście); Start ze skryptu pomijany
   w trakcie rozgrywki (`$FFF705` bit 6, jak `AUTOPAD` na Amidze; `US_SCRIPTSTART=1` – zawsze).
 - Błąd statystyki: „paleta+memset” w `[stats] render:` pokazuje sumę zamiast średniej na klatkę (200–850 ms).
+
+## Wydanie 0.03 (18.12.2026): przegląd według listy WARP HUB, pad CD32, klawiatura USB
+
+Przegląd wydania 0.02 (sesja WARP HUB) znalazł cztery rzeczy; poprawione w 0.03, **bez commita i pusha**:
+
+- **Pad CD32 po starcie z okna ustawień** (błąd znany z AvPJaguar 0.14 i Crusadera, `CD32_PAD.md`): okno uruchamia
+  grę w tle (`SYS_Asynch`) i przy zamknięciu robiło `SJA_Reinitialize` – gdy zdążyło po grze, cofało port do
+  autosense (pad jak joystick: kierunki, czerwony, niebieski). Teraz okno nie oddaje portów, gdy uruchomiło grę
+  (`game_started`), a gra w `joy_player()` przy odczycie o innym typie niż wybrany (`CD32` / `JOY`) ustawia port
+  ponownie, najwyżej raz na 50 tyknięć; w logu `[exit] joystick / pad CD32: port ustawiony ponownie…` (tylko gdy > 0).
+- **Klawiatura USB** (zasada z 13.12.2026): okno ustawień – urządzenie „Klawiatura USB” / „USB keyboard” i trzecia
+  linia podpowiedzi (`T_NOTE3`); opisy dla graczy (wymagania, rozdział klawiatury), README.
+- **Warp 1240** usunięty z listy kart w README i opisach (gra wymaga 68060). W katalogu WARP HUB `TAGS warp` daje
+  dalej grupę Warp 1240 – **do zmiany w pliku gry w katalogu (publicznym i na RP4)**.
+- **Bit E w ZIP-ie:** `tools/make_zip.py` miał listę programów z BattleTech, więc `GunstarHeroes`
+  i `GunstarHeroesNative` były w ZIP-ie 644. Teraz 755 (sprawdzone w obu ZIP-ach 0.03).
+
+Sprawdzenie: `$VER` obu programów 0.03 (18.12.2026); ZIP publiczny 23 wpisy, 0 plików z bajtami ROM-u; pełny ZIP 136
+wpisów. **Amiga 1 (A1200 + Warp 1260), `RAM:GH-test`:** start przez okno ustawień (`GunstarHeroesAutoPlay`) – gra
+ruszyła, okno się zamknęło; drugi start wprost z `CONTROL=CD32 LOG=` – typ portu `$10000000` (pad), 0 ponownych
+ustawień, bez błędów w logu; `Avail FLUSH` przed / po: różnica tylko o plik logu w `RAM:`. **Nie sprawdzone:**
+prawdziwy pad (przyciski po starcie z okna, kilka razy z rzędu), wygląd okna z trzecią linią, `check_release.py`
+(dopiero po commicie), Amiga 2.
+
+### Zgłoszenie użytkownika 18.12.2026: „boss na helikopterze, gra bardzo zwalnia” – nie odtworzone
+
+Użytkownik: po etapie 3 (albo na jego końcu) walka z bossem na helikopterze, gra bardzo zwalnia, nie da się grać.
+Sceny (PC, `US_STAGE=N US_GODMODE`, `gh_script.py stageN`, kadry co 1500 klatek): etap 3 – od ok. 9000. klatki
+końcowa walka z Orange na latającej maszynie; etap 4 – od początku latająca maszyna z działem (do ok. 39 000. klatki).
+**Amiga 1 (A1200 + Warp 1260), 0.03, `RAM:GH-test`, Paula, jeden gracz (automat, GODMODE), `AUTOQUIT=13000`:**
+
+| Przebieg | wolne CPU w oknach 250 tyknięć | logika (% tyknięć) | render / klatkę |
+|---|---|---|---|
+| `STAGE=3` (walka od okna ~36) | 8–26 %, w walce 20–25 % | 99–100 % | 8,9 ms |
+| `STAGE=4` (walka cały czas) | 8–21 % | 99–100 % | 8,9 ms |
+
+Czyli z automatem gra trzyma pełne tempo, ale zapas to tylko 8–10 % w najcięższych oknach. Nie sprawdzone, a mogą
+zjeść ten zapas: dźwięk AHI, dwóch graczy, inna broń (więcej sprite'ów), długa gra (kilka etapów pod rząd),
+etapy po czwartym (`STAGE=` wybiera tylko 1–4). Potrzebne zgłoszenie F10 z chwili zwolnienia (`user/bugNNN`).
+
+**Uzupełnienie 19.12.2026 (zdjęcie użytkownika):** zwolnienie jest w **drugiej części walki z Orange** na końcu etapu 3 –
+mała maszyna ze skrzydłami, napis „BOSS'S VITALITY”, maszyna wlatuje w chmury. Pomiar wyżej (`STAGE=3`) objął tylko
+mini-bossa z plecakiem odrzutowym na szarym pokładzie (klatki 9000–20 500), a nie tę scenę – **scena z Orange nie jest
+zmierzona**. Droga do niej na PC (`US_STAGE=3`): mini-boss z plecakiem (automat „lewo / prawo z ogniem” zabija go ok.
+20 500. klatki), potem pokład statku i mini-boss – dźwig z licznikiem życia (2041 → 973, automat staje na 973 od ok.
+46 500. klatki i dalej nie przechodzi). Licznika życia nie znalazłem w RAM-ie jako słowa (zrzuty z klatek 42 000
+i 55 500: 1093 i 973, także BCD) – pewnie suma części. Do zrobienia: zgłoszenie F10 użytkownika z tej sceny
+(`US_BUGBIN` na PC pokaże stan VDP i drogę renderera – podejrzenie: scena wymusza wolną drogę rysowania) albo
+skrypt / poke, który przechodzi dźwig.
+
+**Przyczyna i poprawka (19.12.2026, 0.04):** gra użytkownika na Amidze 1 (0.03, `GODMODE`, pad CD32; `bug002`,
+`bug003` w `RAM:GH-test/user`, log `play-003.log`): między dwoma F10 w walce z Orange 1576 tyknięć i tylko 248
+VBlanków gry (16 % tempa). Log: `[ct] wzorcowo z powodu: … kolumny B 95`, `render na końcu 163905 us`, okna 91–92:
+wolne CPU 0 %, logika 38 %. Scena przechyla maszynę **przewijaniem pionowym kolumn planu B** (R11 = `$06`), a
+`frame_lines_impl` dla różnych kolumn B oddawał całą klatkę drodze wzorcowej (164 ms). Poprawka `md/vdp_lines.inc`:
+`vcolb` – plan B bez pamięci podręcznej, odcinkami kolumn (`line_plane_cols` z `vsram[c*4+2]`, niski i wysoki),
+plan A, okno i sprite'y jak zwykle; `md_render_vcolb`, opcja `NOVCOLB` = stara droga, licznik `md_stat_vcolb_frames`.
+PC: `US_BUGBIN` na `bug002.bin` i `bug003.bin` – nowa droga użyta, 0 różnych pikseli ze wzorcem; etap 3,
+`US_CHECK_LINES` 12 000 klatek – 0 różnych pikseli (bez kolumn B w tym przebiegu). **Nie zmierzone na Amidze**
+(automat nie dochodzi do sceny) – czeka na grę użytkownika z 0.04 (`RAM:GH-test`, log `play.log`); sprawdzone
+tylko dwie klatki sceny, więc warto jeszcze przebieg z `RCHECK`.
+Drugie zgłoszenie (`bug001`, „bańka z sercem nie znika po dotknięciu”) – **to nie błąd** (użytkownik 19.12.2026: bańkę bierze się, kucając i naciskając strzał); wcześniej: nie analizowane, gra szła z `GODMODE`
+(życie 100 wpisywane co tyknięcie), sprawdzić bez tej opcji.
+
+**Pomiar 0.04 (19.12.2026, gra użytkownika na Amidze 1, `GODMODE`, pad CD32, log `play004.log`):** `[ct] wzorcowo
+z powodu kolumn B 0` (wcześniej 95), render na klatkę 7,7 ms, `render na końcu` 11,6 ms (wcześniej 164 ms).
+Walka z Orange (okna 89–108 po 250 tyknięć, do „STAGE CLEAR”): wolne CPU 19–23 %, plan B 5,1 ms, plan A 1,4–1,5 ms,
+sprite'y 0,8–0,9 ms, **logika 84–94 % tyknięć** (wcześniej 16 %). Reszta gry 98–100 %. Do zbadania: skąd brak
+6–16 % VBlanków logiki przy wolnym CPU (podejrzenie: VBlanki odkładane w czasie renderu – `[ct] VBlanki odłożone`
+– albo gra sama nie kończy klatki w tej scenie, jak na konsoli; do sprawdzenia na PC). `bug004` = „STAGE CLEAR” po
+walce (bez opisu), `bug005` = ten sam stan, zrzut z nakładką okna zgłoszenia (drugie F10 przy otwartym zgłoszeniu).
+
+**Próby 19.12.2026 (gra użytkownika, Amiga 1, 0.04, `GODMODE`):**
+- **`VBDUE=1`** (VBlank w czasie logiki liczony do 1 i dostarczony w pętli czekania, jak Earthworm Jim): logika
+  98–100 % tyknięć w całej grze, także w walce z Orange; użytkownik: „tempo jest OK” (pociski znowu jeden za drugim).
+  Przyczyna strat przy `VBDUE=0`: logika zaczyna się po renderze portu, więc w ciężkich klatkach następny VBlank
+  wpada w trakcie logiki (`$F704` = 0) i przepada jak lekka ścieżka `$BEA`, choć na MD gra by zdążyła.
+- **Znikające postacie** („raz ja, raz on”, w walce i na innych etapach; było już w 0.03 przed poprawką kolumn B):
+  limity sprite'ów na linię to nie one (`US_NOSPRLIM` na `bug001`–`bug004`: 0–92 pikseli różnicy, żadna postać).
+  Podejrzenie: miganie postaci trafionej (gra pokazuje / chowa sprite co klatkę), a `FRAMESKIP=AUTO` pomija ok. 19 %
+  klatek obrazu (6207 z 32 422, z tego 4652 „przewidujących”), więc pokazane bywają same „puste” fazy. Próba:
+  `VBDUE=1 FRAMESKIP=0` – wynik czeka na użytkownika.
+
+**Znikające postacie – przyczyna i poprawka (19.12.2026, Amiga 1, gra użytkownika z `GODMODE`):**
+- `FRAMESKIP=0`: tempo za wolne – w walce z Orange render ~15 ms (B 10, A 2, sprite'y 2, blit 1,6) + logika 3,7 ms > 16,7 ms,
+  logika ~40 % tyknięć. Odrzucone.
+- Przyczyna: **miganie z oryginału** – postać po trafieniu jest w SAT co drugą klatkę przez kilkadziesiąt klatek
+  (pomiar po wczytaniu stanu przed Orange, `FRAMESKIP=0`: komórki sprite'ów na zmianę 144 / 126). Z `GODMODE` gracz jest
+  trafiany bez przerwy, więc miga stale. `FRAMESKIP=AUTO` pokazuje zwykle co drugą klatkę → często sama faza „schowana”.
+  Zgłoszenia `bug008`, `bug009`: na ekranie Amigi brak gracza, a stan VDP z chwili F10 narysowany na PC (wzorzec i szybka
+  droga, 0 różnic) go ma – renderer nie gubi postaci.
+- Próby: (1) wymuszony render klatki drugiej parzystości – logika w walce 98 → 83–87 % („wolno, ale grywalne”, bez znikania);
+  (2) **`FSKIPPAR=N`: po N renderach tej samej parzystości kolejna klatka tej parzystości pominięta** (nic nie kosztuje):
+  N = 2 – tempo dobre, ale boss nadal często znikał; **N = 1 (domyślnie)** – kolejne pokazane klatki zawsze na zmianę
+  parzystości, logika 98–100 % w całej walce, użytkownik: „jest ok”. (3) `FSKIPSPR` (pominięcie klatki z ubytkiem
+  sprite'ów ≥ 25 % względem ostatnio narysowanej) – próg za wysoki na miganie (126/144), 32 pominięcia; wyłączone (0).
+- Log: `[frameskip] parzystość …`, pierścień komórek sprite'ów ostatnich 256 migawek (`*` = narysowana) przy wyjściu i F10.
+
+**Zapis / wczytanie stanu do testów (19.12.2026):** `STATESAVE=plik` (F9 zapisuje przy najbliższym obrocie pętli głównej
+`$434` w etapie), `STATELOAD=plik` (wczytanie zaraz po starcie, bez intra i wyboru etapu, w obrocie pętli głównej o tej
+samej głębokości stosu). Zawartość: RAM gry, `md.vdp`, RAM Z80, wirtualny SR/USP i stos gry nad ramką `gh_hal_idle_c`
+(68 B: rejestry z `movem` trampoliny + adres powrotu do pętli głównej). Stos gry ma przy każdym starcie inny adres –
+długie słowa wskazujące w stary stos są przesuwane (dotąd 0). Muzyka zostaje ta, która grała. Sprawdzone na Amidze 1:
+zapis przed Orange (`orange.bin`), wczytanie i gra dalej. Bez F9 klawisz zostaje przełącznikiem pamięci planu B.
+
+**Pauza sama się włączała (19.12.2026, pad CD32):** podejrzenie złych odczytów `ReadJoyPort`. Odczyt pada bez typu pada
+(inny niż `GAMECTLR` / `NOTAVAIL`) albo ze wszystkimi 7 przyciskami naraz – przyciski z poprzedniego odczytu; Start
+i pauza (żółty) liczą się po dwóch odczytach z rzędu. Log: `[pad] pauza z pada …`, `[pad] Start z pada …` (z surowym
+odczytem), `[key] pauza z klawiatury`, przy wyjściu `[exit] pad CD32: złych odczytów …`. Do sprawdzenia w grze.
+
+**Droga wzorcowa w grach użytkownika (19.12.2026):** po poprawce kolumn B we wszystkich logach (0.04: `play004`–`play012`,
+etap 3 z walką z Orange, automaty etapów 3 i 4) `[ct] wzorcowo z powodu` = 0 we wszystkich powodach. Pozostałe etapy
+(od 5) niesprawdzone. Skan ROM-u na `$8Bxx` (rejestr 11) nic nie daje – gra pisze rejestry z kopii w RAM-ie (`$F4C`).
+
+**Obrazek pada CD32 (decyzja użytkownika 19.12.2026, wzór AvPJaguar):** `docs/pad/pad.html` → `python
+tools/make_pad_picture.py` → `build/pad/GunstarHeroes_pad_<pl|en>.iff` (Chrome bez okna, 800×600 rysowane w skali 0,75 =
+600×450, 256 kolorów, ILBM ByteRun1). W oknie ustawień przycisk „Pad CD32...” / „CD32 pad...” obok „Domyślne” (ten sam
+wiersz – wysokość okna bez zmian) otwiera `SYS:Utilities/MultiView PROGDIR:doc/GunstarHeroes_pad_<pl|en>.iff`;
+brak pliku albo MultiView – okienko z komunikatem. Wydanie kopiuje oba IFF do `doc/` z ikonami (nazwa z `.info` 29 znaków).
+Amiga 1: okno ustawień z przyciskiem i obrazek w MultiView sprawdzone (MultiView otwiera własny ekran przy 256 kolorach
+na Workbenchu 16-bit). Kliknięcia przycisku nie da się sprawdzić AmiAgentem.
+**Okno ustawień a 640×480 (19.12.2026):** wysokość 21·fh + ~165 px, szerokość ~476 px + najdłuższa nazwa akcji. Amiga 1
+(czcionka ~11 px): 548×395. Mieści się do czcionki 15 px; zakładek dla większych czcionek nie robimy (decyzja użytkownika).
 
 ## Decyzje
 
